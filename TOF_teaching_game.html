@@ -1,0 +1,3605 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOF 教學遊戲</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  /* ════════════════════════════════
+     DESIGN TOKENS
+  ════════════════════════════════ */
+  :root {
+    --bg:        #080b12;
+    --bg2:       #0d1120;
+    --surface:   #131726;
+    --surface2:  #1b2035;
+    --surface3:  #232840;
+    --border:    #2e3858;
+    --border2:   #3a4870;
+
+    --accent:    #5eead4;   /* teal */
+    --accent-glow: rgba(94,234,212,0.18);
+    --accent2:   #f87171;   /* rose */
+    --accent3:   #6ee7b7;   /* green */
+    --accent4:   #fbbf24;   /* amber */
+    --accent5:   #a78bfa;   /* violet */
+
+    --text:      #f0f4ff;
+    --text-dim:  #a8b4cf;
+    --text-muted:#6b7fa8;
+
+    --font-body:    'Noto Sans TC', sans-serif;
+    --font-mono:    'DM Mono', monospace;
+    --font-display: 'Playfair Display', serif;
+
+    --radius-sm: 8px;
+    --radius:    14px;
+    --radius-lg: 20px;
+    --shadow:    0 4px 24px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.6);
+  }
+
+  html {
+    background: #080b12 !important;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #080b12 !important;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.85;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    /* subtle grid texture */
+    background-image: radial-gradient(circle at 20% 20%, rgba(94,234,212,0.04) 0%, transparent 50%),
+                      radial-gradient(circle at 80% 80%, rgba(167,139,250,0.04) 0%, transparent 50%);
+  }
+
+  /* ════════════════════════════════
+     HEADER
+  ════════════════════════════════ */
+  .header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    background: rgba(8,11,18,0.92);
+    backdrop-filter: blur(16px);
+    z-index: 100;
+  }
+  .header-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    background: var(--accent);
+    color: #000;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 1.5px;
+    font-weight: 500;
+  }
+  .header-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.3px;
+  }
+  .progress-bar-wrap { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .stage-dots { display: flex; gap: 7px; align-items: center; }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--border2);
+    transition: all 0.35s cubic-bezier(.4,0,.2,1);
+  }
+  .dot.active {
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent), 0 0 20px rgba(94,234,212,0.3);
+    transform: scale(1.3);
+  }
+  .dot.done { background: var(--accent3); }
+
+  /* ════════════════════════════════
+     STAGE TRANSITIONS
+  ════════════════════════════════ */
+  .stage { display: none; background: #080b12; }
+  .stage.active { display: block; animation: stageIn 0.45s cubic-bezier(.4,0,.2,1); background: #080b12; }
+  @keyframes stageIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ════════════════════════════════
+     STAGE HEADER
+  ════════════════════════════════ */
+  .stage-header {
+    padding: 36px 28px 28px;
+    border-bottom: 1px solid #2e3858;
+    position: relative;
+    overflow: hidden;
+    background: #080b12;
+  }
+  .stage-header::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, var(--accent), transparent 60%);
+  }
+  .stage-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    opacity: 1;
+    font-weight: 500;
+  }
+  .stage-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+    margin-bottom: 10px;
+    text-shadow: 0 1px 12px rgba(0,0,0,0.6);
+  }
+  .stage-sub {
+    font-size: 14px;
+    color: #a8b4cf;
+    line-height: 1.65;
+    font-weight: 400;
+  }
+
+  /* ════════════════════════════════
+     CONCEPT CARDS
+  ════════════════════════════════ */
+  .concept-section { padding: 24px 28px; background: #080b12; }
+
+  .concept-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 22px 22px 26px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .concept-card:hover { border-color: var(--border2); }
+  .concept-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent);
+    border-radius: 2px 0 0 2px;
+  }
+  .concept-card.warn::before { background: var(--accent4); }
+  .concept-card.danger::before { background: var(--accent2); }
+  .concept-card.good::before { background: var(--accent3); }
+
+  .card-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .concept-card.warn  .card-title { color: var(--accent4); }
+  .concept-card.danger .card-title { color: var(--accent2); }
+  .concept-card.good  .card-title { color: var(--accent3); }
+
+  .card-body {
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--text);
+    font-weight: 400;
+  }
+  .card-body em {
+    color: var(--accent);
+    font-style: normal;
+    font-weight: 600;
+  }
+  .concept-card.warn  .card-body em { color: var(--accent4); }
+  .concept-card.danger .card-body em { color: var(--accent2); }
+  .concept-card.good  .card-body em { color: var(--accent3); }
+
+  .en-term {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1px 7px;
+    border-radius: 4px;
+    margin-left: 5px;
+    vertical-align: middle;
+    letter-spacing: 0.3px;
+  }
+
+  /* ════════════════════════════════
+     HEART DIAGRAM
+  ════════════════════════════════ */
+  /* ── Mission bar ── */
+  .mission-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 28px 16px;
+    padding: 12px 16px;
+    background: rgba(251,191,36,0.08);
+    border: 1px solid rgba(251,191,36,0.28);
+    border-radius: 10px;
+    font-size: 13px;
+    color: #fbbf24;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+  .mission-bar .mission-icon { font-size: 16px; }
+  .mission-bar .mission-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: #a8b4cf;
+  }
+  .mission-bar .mission-count span {
+    color: #6ee7b7;
+    font-weight: 700;
+  }
+
+  /* ── Defect zone states ── */
+  .defect-zone-hit {
+    filter: drop-shadow(0 0 10px #5eead4);
+    transform-origin: center;
+    animation: zone-pop 0.35s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes zone-pop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.25); }
+    100% { transform: scale(1.1); }
+  }
+  .defect-check {
+    font-size: 11px;
+    fill: #6ee7b7 !important;
+    font-weight: 700;
+  }
+
+  /* ── Unlock banner ── */
+  .unlock-banner {
+    display: none;
+    margin: 0 28px 16px;
+    padding: 16px 20px;
+    background: rgba(110,231,183,0.10);
+    border: 1px solid #6ee7b7;
+    border-radius: 12px;
+    text-align: center;
+    animation: stageIn 0.4s ease;
+  }
+  .unlock-banner.show { display: block; }
+  .unlock-banner .ub-icon { font-size: 28px; margin-bottom: 6px; }
+  .unlock-banner .ub-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #6ee7b7;
+    margin-bottom: 4px;
+  }
+  .unlock-banner .ub-sub {
+    font-size: 13px;
+    color: #a8b4cf;
+  }
+
+  .heart-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 0 28px 24px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .diagram-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .heart-svg-wrap {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    max-width: 360px;
+  }
+  svg.heart { width: 100%; height: auto; }
+
+  /* ════════════════════════════════
+     QUIZ
+  ════════════════════════════════ */
+  .quiz-section { padding: 0 28px 28px; background: #080b12; }
+
+  .quiz-prompt {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.7;
+    margin-bottom: 16px;
+    padding: 18px 20px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border-left: 3px solid var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .options-grid { display: grid; gap: 10px; }
+
+  .option-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 15px 18px;
+    text-align: left;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(.4,0,.2,1);
+    line-height: 1.6;
+    font-weight: 400;
+    position: relative;
+    overflow: hidden;
+  }
+  .option-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent-glow);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .option-btn:hover:not(:disabled)::before { opacity: 1; }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    transform: translateX(5px);
+    box-shadow: -3px 0 0 var(--accent);
+  }
+  .option-btn.correct {
+    border-color: var(--accent3);
+    background: rgba(110,231,183,0.08);
+    color: var(--accent3);
+    font-weight: 500;
+  }
+  .option-btn.wrong {
+    border-color: var(--accent2);
+    background: rgba(248,113,113,0.07);
+    color: var(--accent2);
+  }
+  .option-btn:disabled { cursor: default; }
+
+  .feedback-box {
+    margin-top: 14px;
+    padding: 18px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    line-height: 1.8;
+    font-weight: 400;
+    display: none;
+  }
+  .feedback-box.show { display: block; animation: stageIn 0.3s ease; }
+  .feedback-box.correct-fb {
+    background: rgba(110,231,183,0.08);
+    border: 1px solid var(--accent3);
+    color: var(--accent3);
+  }
+  .feedback-box.wrong-fb {
+    background: rgba(248,113,113,0.07);
+    border: 1px solid var(--accent2);
+    color: #fca5a5;
+  }
+
+  /* ════════════════════════════════
+     NEXT BUTTON
+  ════════════════════════════════ */
+  .next-btn {
+    display: none;
+    width: calc(100% - 56px);
+    margin: 0 28px 36px;
+    padding: 17px;
+    background: linear-gradient(135deg, var(--accent), #22d3ee);
+    color: #000;
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: all 0.25s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 4px 20px rgba(94,234,212,0.25);
+  }
+  .next-btn.show { display: block; animation: stageIn 0.35s ease; }
+  .next-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(94,234,212,0.35);
+    background: linear-gradient(135deg, #7df3e1, #38bdf8);
+  }
+  .next-btn:active { transform: translateY(0); }
+
+  /* ════════════════════════════════
+     DEFECT POPUP
+  ════════════════════════════════ */
+  .defect-popup {
+    display: none;
+    margin: 0 28px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+  .defect-popup.show { display: block; animation: stageIn 0.3s ease; }
+  .popup-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .popup-body {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.75;
+    font-weight: 400;
+  }
+  .popup-body em { color: var(--accent); font-style: normal; font-weight: 600; }
+
+  /* ════════════════════════════════
+     SCENARIO BOX
+  ════════════════════════════════ */
+  .scenario-box {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin: 0 28px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .scenario-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent4), transparent);
+  }
+  .scenario-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--accent4);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .scenario-body {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text);
+    font-weight: 400;
+  }
+  .scenario-body strong { color: var(--accent4); font-weight: 600; }
+
+  /* ════════════════════════════════
+     SPO2 DISPLAY
+  ════════════════════════════════ */
+  .spo2-display {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin: 0 28px 24px;
+    border: 1px solid var(--border);
+  }
+  .spo2-val {
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--accent2);
+    line-height: 1;
+  }
+  .spo2-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+  .spo2-note {
+    font-size: 14px;
+    color: #a8b4cf;
+    line-height: 1.65;
+    font-weight: 400;
+  }
+
+  /* ════════════════════════════════
+     STEP LIST
+  ════════════════════════════════ */
+  .step-list { padding: 0 28px; background: #080b12; }
+  .step-item {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 18px;
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: all 0.4s ease;
+  }
+  .step-item.revealed { opacity: 1; transform: translateX(0); }
+  .step-num {
+    flex-shrink: 0;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: #1b2035;
+    border: 1px solid #3a4870;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #5eead4;
+    margin-top: 2px;
+  }
+  .step-content {
+    font-size: 15px;
+    line-height: 1.75;
+    color: #e8edf8;
+    font-weight: 400;
+  }
+  .step-content em { color: var(--accent); font-style: normal; font-weight: 600; }
+
+  /* ════════════════════════════════
+     SUMMARY / COMPLETION
+  ════════════════════════════════ */
+  .summary {
+    padding: 44px 28px;
+    text-align: center;
+    background: #080b12;
+    min-height: 100vh;
+  }
+  .summary-icon { font-size: 44px; margin-bottom: 16px; }
+  .summary-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 900;
+    margin-bottom: 10px;
+    color: #ffffff;
+    text-shadow: 0 1px 10px rgba(0,0,0,0.5);
+  }
+  .summary-body {
+    font-size: 15px;
+    color: #a8b4cf;
+    line-height: 1.75;
+    max-width: 290px;
+    margin: 0 auto 24px;
+    font-weight: 400;
+  }
+  .score-badge {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px 28px;
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--accent3);
+    margin-bottom: 28px;
+    letter-spacing: 1px;
+  }
+
+  /* ════════════════════════════════
+     LABEL / MATCHING QUIZ
+  ════════════════════════════════ */
+  .label-quiz { padding: 0 28px 28px; background: #080b12; }
+  .label-prompt {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    line-height: 1.6;
+    font-weight: 400;
+  }
+  .label-bank { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .label-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+    font-weight: 300;
+    color: var(--text);
+  }
+  .label-chip:hover:not(.used) { border-color: var(--accent); color: var(--accent); }
+  .label-chip.used { opacity: 0.25; cursor: default; }
+  .label-chip.selected {
+    border-color: var(--accent);
+    background: rgba(94,234,212,0.1);
+    color: var(--accent);
+  }
+  .drop-targets { display: grid; gap: 10px; }
+  .drop-target {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface);
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    transition: all 0.2s;
+    min-height: 52px;
+    cursor: pointer;
+  }
+  .drop-target:hover { border-color: var(--accent); }
+  .drop-target.filled-correct { border-color: var(--accent3); border-style: solid; background: rgba(110,231,183,0.06); }
+  .drop-target.filled-wrong   { border-color: var(--accent2); border-style: solid; background: rgba(248,113,113,0.06); }
+  .target-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+    flex-shrink: 0;
+    width: 92px;
+    line-height: 1.5;
+    font-weight: 400;
+  }
+  .target-slot { flex: 1; font-size: 13px; color: var(--text-dim); }
+  .target-slot.filled { color: var(--text); font-weight: 500; }
+
+  /* ════════════════════════════════
+     PROTOCOL STEPS
+  ════════════════════════════════ */
+  .protocol-step {
+    display: flex;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: all 0.4s ease;
+  }
+  .protocol-step.revealed { opacity: 1; transform: translateX(0); }
+  .protocol-step:last-child { border-bottom: none; }
+  .ps-num {
+    flex-shrink: 0;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+  .ps-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 5px;
+    letter-spacing: 0.1px;
+  }
+  .ps-desc {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.7;
+    font-weight: 400;
+  }
+  .ps-desc em { color: var(--accent3); font-style: normal; font-weight: 500; }
+
+  /* ════════════════════════════════
+     DIFF / ACCORDION CARDS
+  ════════════════════════════════ */
+  .diff-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .diff-card:hover { border-color: var(--border2); box-shadow: var(--shadow); }
+  .diff-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 18px;
+  }
+  .diff-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px; font-weight: 500;
+    flex-shrink: 0;
+    letter-spacing: 0.5px;
+  }
+  .diff-title { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: 0.1px; }
+  .diff-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; font-weight: 400; }
+  .diff-arrow { margin-left: auto; font-size: 11px; color: var(--text-muted); transition: transform 0.3s; }
+  .diff-arrow.open { transform: rotate(90deg); }
+  .diff-body {
+    display: none;
+    padding: 0 18px 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  .diff-body.open { display: block; animation: stageIn 0.3s ease; }
+  .diff-item {
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--text);
+    margin-bottom: 14px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border2);
+    font-weight: 400;
+  }
+  .diff-item:last-child { margin-bottom: 0; }
+  .diff-item em { color: var(--accent); font-style: normal; font-weight: 600; }
+  .diff-clue {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  /* ════════════════════════════════
+     DIFF TABLE
+  ════════════════════════════════ */
+  .diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 280px;
+  }
+  .diff-table th {
+    background: var(--surface2);
+    padding: 11px 14px;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .diff-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+    font-weight: 300;
+    font-size: 14px;
+  }
+  .diff-table tr:last-child td { border-bottom: none; }
+  .diff-table tr:nth-child(even) td { background: rgba(255,255,255,0.018); }
+  .tet-cell { color: var(--accent2); font-weight: 500; }
+
+  /* ════════════════════════════════
+     COMPARE TABLE (Stage 4)
+  ════════════════════════════════ */
+  .compare-header {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 0;
+  }
+  .compare-col-label {
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: center;
+    letter-spacing: 0.2px;
+  }
+  .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .compare-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 13px;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.65;
+    font-weight: 400;
+  }
+  .compare-row:last-of-type .compare-cell { border-radius: 0 0 8px 8px; }
+  .compare-cell-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    margin-bottom: 7px;
+    text-transform: uppercase;
+  }
+
+  /* ════════════════════════════════
+     FINAL SCREEN
+  ════════════════════════════════ */
+  @keyframes spo2-drop { from { color: var(--accent2); } to { color: #7f1d1d; } }
+
+  .final-star-wrap {
+    display: flex; justify-content: center; gap: 14px; margin-bottom: 20px;
+  }
+  .fstar {
+    font-size: 38px; color: var(--border2);
+    transition: all 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .fstar.lit {
+    color: var(--accent4);
+    text-shadow: 0 0 24px rgba(251,191,36,0.7);
+    transform: scale(1.25);
+  }
+  .final-summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    max-width: 340px; margin: 0 auto 10px; text-align: left;
+  }
+  .fs-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    opacity: 0; transform: translateY(8px);
+    transition: all 0.4s ease;
+  }
+  .fs-card.revealed { opacity: 1; transform: translateY(0); }
+  .fs-num {
+    font-family: var(--font-mono);
+    font-size: 10px; color: var(--accent); margin-bottom: 5px;
+    letter-spacing: 1px;
+  }
+  .fs-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+  .fs-val { font-size: 11px; color: var(--text-dim); line-height: 1.55; font-weight: 400; }
+
+  /* ════════════════════════════════
+     FLOW PATH ANIMATION (Stage 2 SVG)
+  ════════════════════════════════ */
+  .flow-path {
+    stroke-dasharray: 8 4;
+    stroke-dashoffset: 0;
+    animation: flowDash 1.2s linear infinite;
+  }
+  .flow-path.slow { animation-duration: 2s; }
+  .flow-path.mixed { stroke: #9c27b0; }
+  @keyframes flowDash { to { stroke-dashoffset: -36; } }
+
+  /* ════════════════════════════════
+     DEFECT ZONE (legacy, Stage 1B)
+  ════════════════════════════════ */
+  .defect-zone {
+    position: absolute; cursor: pointer;
+    border-radius: 50%; border: 2px dashed transparent;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .defect-zone:hover { transform: scale(1.12); }
+  @keyframes pulse-zone {
+    0%,100% { box-shadow: 0 0 0 0 rgba(94,234,212,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(94,234,212,0); }
+  }
+
+  /* ════════════════════════════════
+     DEFECT COUNTER
+  ════════════════════════════════ */
+  #defect-counter {
+    padding: 0 28px 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  /* ════════════════════════════════
+     RESPONSIVE
+  ════════════════════════════════ */
+  @media (max-width: 400px) {
+    .stage-title { font-size: 23px; }
+    .spo2-val { font-size: 28px; }
+    .concept-section { padding: 20px; }
+    .quiz-section { padding: 0 20px 24px; }
+    .next-btn { width: calc(100% - 40px); margin: 0 20px 32px; }
+    /* ── Mission bar ── */
+  .mission-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 28px 16px;
+    padding: 12px 16px;
+    background: rgba(251,191,36,0.08);
+    border: 1px solid rgba(251,191,36,0.28);
+    border-radius: 10px;
+    font-size: 13px;
+    color: #fbbf24;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+  .mission-bar .mission-icon { font-size: 16px; }
+  .mission-bar .mission-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: #a8b4cf;
+  }
+  .mission-bar .mission-count span {
+    color: #6ee7b7;
+    font-weight: 700;
+  }
+
+  /* ── Defect zone states ── */
+  .defect-zone-hit {
+    filter: drop-shadow(0 0 10px #5eead4);
+    transform-origin: center;
+    animation: zone-pop 0.35s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes zone-pop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.25); }
+    100% { transform: scale(1.1); }
+  }
+  .defect-check {
+    font-size: 11px;
+    fill: #6ee7b7 !important;
+    font-weight: 700;
+  }
+
+  /* ── Unlock banner ── */
+  .unlock-banner {
+    display: none;
+    margin: 0 28px 16px;
+    padding: 16px 20px;
+    background: rgba(110,231,183,0.10);
+    border: 1px solid #6ee7b7;
+    border-radius: 12px;
+    text-align: center;
+    animation: stageIn 0.4s ease;
+  }
+  .unlock-banner.show { display: block; }
+  .unlock-banner .ub-icon { font-size: 28px; margin-bottom: 6px; }
+  .unlock-banner .ub-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #6ee7b7;
+    margin-bottom: 4px;
+  }
+  .unlock-banner .ub-sub {
+    font-size: 13px;
+    color: #a8b4cf;
+  }
+
+  .heart-diagram { margin: 0 20px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <span class="header-badge">TOF</span>
+  <span class="header-title">法洛氏四重症 教學遊戲</span>
+  <div class="progress-bar-wrap">
+    <div class="stage-dots">
+      <div class="dot active" id="dot-1"></div>
+      <div class="dot" id="dot-2"></div>
+      <div class="dot" id="dot-3"></div>
+      <div class="dot" id="dot-4"></div>
+      <div class="dot" id="dot-5"></div>
+      <div class="dot" id="dot-6"></div>
+      <div class="dot" id="dot-7"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 1A: 什麼是 TOF                        -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage active" id="stage-1a">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 1 — PART A</div>
+    <div class="stage-title">什麼是法洛氏四重症？</div>
+    <div class="stage-sub">先認識這個疾病的基本概念</div>
+  </div>
+
+  <div class="concept-section">
+    <div class="concept-card">
+      <div class="card-title">疾病簡介</div>
+      <div class="card-body">
+        法洛氏四重症<span class="en-term">Tetralogy of Fallot, TOF</span> 是最常見的發紺型先天性心臟病<span class="en-term">cyanotic congenital heart disease</span>，約佔所有先天性心臟病的 <em>10%</em>。<br><br>
+        「四重症」的意思是：心臟同時有 <em>四個構造異常</em>，而且這四個問題彼此有關聯，不是各自獨立發生的。
+      </div>
+    </div>
+
+    <div class="concept-card warn">
+      <div class="card-title">為什麼叫「發紺型」？</div>
+      <div class="card-body">
+        發紺<span class="en-term">cyanosis</span> 就是皮膚、嘴唇、指甲床呈現<em>藍紫色</em>。這是因為血液中缺氧血（藍色）的比例太高，流到全身造成的。<br><br>
+        TOF 寶寶的氧氣飽和度<span class="en-term">SpO₂</span> 通常只有 <em>70–85%</em>，遠低於正常的 98–100%。
+      </div>
+    </div>
+  </div>
+
+  <button class="next-btn show" onclick="goTo('stage-1b')">繼續 → 認識四個缺陷</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 1B: 四個缺陷介紹                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-1b">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 1 — PART B</div>
+    <div class="stage-title">四個心臟缺陷</div>
+    <div class="stage-sub">點擊每個缺陷，看看它在哪裡、有什麼影響</div>
+  </div>
+
+  <!-- Mission bar -->
+  <div class="mission-bar" id="mission-bar">
+    <span class="mission-icon">🎯</span>
+    <span>找出 TOF 的 4 個心臟缺陷</span>
+    <span class="mission-count">已解鎖 <span id="defect-count">0</span> / 4</span>
+  </div>
+
+  <!-- SVG Heart diagram -->
+  <div class="heart-diagram">
+    <div class="diagram-label">點擊編號了解每個缺陷</div>
+    <div class="heart-svg-wrap">
+      <svg class="heart" viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr-oxy"   markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#e53935"/></marker>
+    <marker id="arr-deoxy" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#1565c0"/></marker>
+    <marker id="arr-mix"   markerWidth="8" markerHeight="8" refX="4"   refY="4"   orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#9c27b0"/></marker>
+    <marker id="arr-mix-sm" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#9c27b0"/></marker>
+
+    <filter id="glow-orange" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-purple" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <style>
+      /* Main shunt — fast, thick, prominent */
+      .shunt-main { stroke-dasharray:10 4; animation:flow 0.85s linear infinite; }
+      /* Sub shunt into LV — medium */
+      .shunt-sub  { stroke-dasharray:7 5;  animation:flow 1.1s linear infinite; }
+      /* Normal flow — gentle */
+      .norm-flow  { stroke-dasharray:7 5;  animation:flow 1.6s linear infinite; }
+      /* PA — barely moving, faint */
+      .pa-flow    { stroke-dasharray:4 9;  animation:flow 3.2s linear infinite; opacity:0.3; }
+      @keyframes flow { to { stroke-dashoffset:-56; } }
+
+      /* RV pressure pulse */
+      @keyframes rvpulse { 0%,100%{opacity:0.42} 50%{opacity:0.78} }
+      .rv-outer { animation:rvpulse 1.5s ease-in-out infinite; }
+
+      /* Stenosis bars flicker */
+      @keyframes stenflick { 0%,100%{opacity:1} 50%{opacity:0.35} }
+      .sten { animation:stenflick 1.1s ease-in-out infinite; }
+    </style>
+  </defs>
+
+  <!-- ── Background ── -->
+  <rect width="400" height="500" fill="#080b12" rx="12"/>
+
+  <!-- ══════════════════════════════════════════
+       LAYER 0: KEY CONCEPT LABEL (top priority)
+  ══════════════════════════════════════════ -->
+  <!-- Top accent line -->
+  <line x1="0" y1="0" x2="400" y2="0" stroke="#5eead4" stroke-width="2" opacity="0.4"/>
+
+  <!-- ══════════════════════════════════════════
+       CHAMBERS
+  ══════════════════════════════════════════ -->
+
+  <!-- RA: top-left -->
+  <path d="M 56 82 Q 90 68 120 82 Q 146 96 150 132
+           Q 154 164 138 186 Q 120 206 94 208
+           Q 64 208 48 184 Q 32 160 36 128 Q 40 94 56 82 Z"
+        fill="#1565c0" opacity="0.75" stroke="#1976d2" stroke-width="1.5"/>
+  <text x="94"  y="146" text-anchor="middle" font-family="DM Mono,monospace" font-size="12" font-weight="500" fill="#90caf9">RA</text>
+  <text x="94"  y="160" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="9" fill="#64b5f6">右心房</text>
+
+  <!-- LA: top-right -->
+  <path d="M 266 82 Q 302 68 328 86 Q 352 104 352 138
+           Q 352 168 334 190 Q 314 210 286 210
+           Q 256 210 242 188 Q 230 166 234 136
+           Q 240 100 266 82 Z"
+        fill="#c62828" opacity="0.75" stroke="#e53935" stroke-width="1.5"/>
+  <text x="292" y="149" text-anchor="middle" font-family="DM Mono,monospace" font-size="12" font-weight="500" fill="#ef9a9a">LA</text>
+  <text x="292" y="163" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="9" fill="#ef9a9a">左心房</text>
+
+  <!-- RV: bottom-left — THICK WALL (RVH) -->
+  <!-- Outer pressure glow ring — animated -->
+  <path d="M 24 226 Q 58 206 126 214 Q 184 222 202 272
+           Q 218 320 206 372 Q 194 416 162 436
+           Q 128 454 94 442 Q 56 426 36 392
+           Q 14 352 16 302 Q 18 258 24 226 Z"
+        fill="#0d47a1" opacity="0.35" stroke="#ff8a65" stroke-width="5"
+        class="rv-outer" filter="url(#glow-orange)"/>
+  <!-- RV inner -->
+  <path d="M 42 234 Q 72 218 126 224 Q 176 232 192 274
+           Q 206 318 194 364 Q 182 404 154 424
+           Q 126 440 96 430 Q 64 416 48 384
+           Q 30 348 32 304 Q 34 262 42 234 Z"
+        fill="#1565c0" opacity="0.80" stroke="#1976d2" stroke-width="1.5"/>
+  <text x="102" y="315" text-anchor="middle" font-family="DM Mono,monospace" font-size="12" font-weight="500" fill="#90caf9">RV</text>
+  <text x="102" y="330" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="9" fill="#64b5f6">右心室</text>
+
+  <!-- LV: bottom-right — normal wall (thinner stroke) -->
+  <path d="M 210 232 Q 250 214 300 226 Q 348 240 360 288
+           Q 370 336 354 382 Q 336 422 306 442
+           Q 274 458 246 446 Q 214 432 202 398
+           Q 192 364 196 316 Q 200 268 210 232 Z"
+        fill="#c62828" opacity="0.80" stroke="#e53935" stroke-width="1.5"/>
+  <text x="282" y="337" text-anchor="middle" font-family="DM Mono,monospace" font-size="12" font-weight="500" fill="#ef9a9a">LV</text>
+  <text x="282" y="352" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="9" fill="#ef9a9a">左心室</text>
+
+  <!-- ══════════════════════════════════════════
+       VSD — THE JUNCTION NODE
+       Central to the shunt diagram
+  ══════════════════════════════════════════ -->
+  <ellipse cx="200" cy="274" rx="17" ry="13"
+           fill="rgba(156,39,176,0.38)" stroke="#ce93d8" stroke-width="2.5"
+           stroke-dasharray="4 2" cursor="pointer" onclick="showDefect(2)" id="zone2"
+           filter="url(#glow-purple)"/>
+  <text x="200" y="279" text-anchor="middle" font-family="DM Mono,monospace" font-size="11"
+        font-weight="500" fill="#e1bee7" cursor="pointer" onclick="showDefect(2)">②</text>
+
+  <!-- ══════════════════════════════════════════
+       GREAT VESSELS
+  ══════════════════════════════════════════ -->
+
+  <!-- PA: narrow tube, left side — stenotic -->
+  <path d="M 126 84 Q 122 50 116 18" stroke="#1565c0" stroke-width="6"
+        fill="none" stroke-linecap="round" opacity="0.60"/>
+  <!-- Stenosis block bars -->
+  <line x1="110" y1="55" x2="136" y2="48" stroke="#ffa726" stroke-width="3.5" stroke-linecap="round" class="sten"/>
+  <line x1="109" y1="65" x2="135" y2="58" stroke="#ffa726" stroke-width="3.5" stroke-linecap="round" class="sten"/>
+
+  <!-- Ao: overriding, base centred on VSD x=200 -->
+  <!-- Purple = mixed blood vessel -->
+  <path d="M 186 90 Q 188 52 190 18" stroke="#7b1fa2" stroke-width="11"
+        fill="none" stroke-linecap="round" opacity="0.68"/>
+  <path d="M 200 90 Q 202 52 204 18" stroke="#9c27b0" stroke-width="7"
+        fill="none" stroke-linecap="round" opacity="0.55"/>
+  <path d="M 214 90 Q 216 52 218 18" stroke="#c62828" stroke-width="7"
+        fill="none" stroke-linecap="round" opacity="0.42"/>
+  <!-- Ao base ring sitting directly above VSD -->
+  <ellipse cx="200" cy="92" rx="24" ry="11"
+           fill="rgba(123,31,162,0.45)" stroke="#9c27b0" stroke-width="2.2"
+           filter="url(#glow-purple)"/>
+
+  <!-- ══════════════════════════════════════════
+       CLICKABLE DEFECT ZONES
+  ══════════════════════════════════════════ -->
+  <!-- ① PS -->
+  <circle cx="126" cy="67" r="16" fill="rgba(255,167,38,0.15)" stroke="#ffa726"
+          stroke-width="1.8" stroke-dasharray="4 2"
+          cursor="pointer" onclick="showDefect(1)" id="zone1"/>
+  <text x="126" y="72" text-anchor="middle" font-family="DM Mono,monospace" font-size="11"
+        font-weight="500" fill="#ffa726" cursor="pointer" onclick="showDefect(1)">①</text>
+
+  <!-- ③ Overriding Ao -->
+  <circle cx="200" cy="88" r="16" fill="rgba(239,83,80,0.15)" stroke="#ef5350"
+          stroke-width="1.8" stroke-dasharray="4 2"
+          cursor="pointer" onclick="showDefect(3)" id="zone3"/>
+  <text x="200" y="93" text-anchor="middle" font-family="DM Mono,monospace" font-size="11"
+        font-weight="500" fill="#ef5350" cursor="pointer" onclick="showDefect(3)">③</text>
+
+  <!-- ④ RVH -->
+  <circle cx="28" cy="310" r="16" fill="rgba(255,138,101,0.15)" stroke="#ff8a65"
+          stroke-width="1.8" stroke-dasharray="4 2"
+          cursor="pointer" onclick="showDefect(4)" id="zone4"/>
+  <text x="28" y="315" text-anchor="middle" font-family="DM Mono,monospace" font-size="11"
+        font-weight="500" fill="#ff8a65" cursor="pointer" onclick="showDefect(4)">④</text>
+
+  <!-- ══════════════════════════════════════════
+       BLOOD FLOW — PRIORITY ORDER
+  ══════════════════════════════════════════ -->
+
+  <!-- Normal: body veins → RA -->
+  <path d="M 20 148 Q 32 154 44 160" stroke="#1565c0" stroke-width="2.2" fill="none"
+        marker-end="url(#arr-deoxy)" class="norm-flow"/>
+  <!-- Normal: RA → RV -->
+  <path d="M 94 208 Q 96 222 98 240" stroke="#1565c0" stroke-width="2.2" fill="none"
+        marker-end="url(#arr-deoxy)" class="norm-flow"/>
+
+  <!-- ★ PRIMARY SHUNT PATH: RV → VSD → Ao DIRECTLY (main R→L) -->
+  <!-- RV to VSD -->
+  <path d="M 170 270 Q 182 272 192 274" stroke="#9c27b0" stroke-width="4.5" fill="none"
+        marker-end="url(#arr-mix)" class="shunt-main"/>
+  <!-- VSD → Ao base (direct, straight up — the overriding portion) -->
+  <path d="M 200 260 Q 200 210 200 106" stroke="#9c27b0" stroke-width="4" fill="none"
+        marker-end="url(#arr-mix)" class="shunt-main"/>
+
+  <!-- ★ SECONDARY PATH: some LV blood also enters Ao (LV→Ao) -->
+  <path d="M 258 245 Q 234 178 214 106" stroke="#9c27b0" stroke-width="2.5" fill="none"
+        marker-end="url(#arr-mix-sm)" class="shunt-sub" opacity="0.7"/>
+
+  <!-- Label on the fork -->
+  <text x="218" y="190" font-family="Noto Sans TC,sans-serif" font-size="8" fill="#ce93d8" opacity="0.85" text-anchor="start">LV 亦輸入</text>
+
+  <!-- Normal: pulm vein → LA -->
+  <path d="M 374 144 Q 360 154 348 164" stroke="#e53935" stroke-width="2.2" fill="none"
+        marker-end="url(#arr-oxy)" class="norm-flow"/>
+  <!-- Normal: LA → LV -->
+  <path d="M 284 210 Q 282 226 280 250" stroke="#c62828" stroke-width="2.2" fill="none"
+        marker-end="url(#arr-oxy)" class="norm-flow"/>
+
+  <!-- PA: barely moving (stenotic) -->
+  <path d="M 124 216 Q 124 160 122 98" stroke="#1565c0" stroke-width="1.2" fill="none"
+        stroke-dasharray="3 9" marker-end="url(#arr-deoxy)" class="pa-flow"/>
+
+  <!-- ══════════════════════════════════════════
+       ANNOTATION BOXES
+  ══════════════════════════════════════════ -->
+
+  <!-- PS annotation: RV pressure buildup — MOST PROMINENT -->
+  <rect x="56" y="368" width="120" height="46" rx="7"
+        fill="rgba(255,138,101,0.12)" stroke="#ff8a65" stroke-width="1.2"
+        class="rv-outer"/>
+  <text x="116" y="387" text-anchor="middle" font-family="DM Mono,monospace"
+        font-size="9" font-weight="500" fill="#ff8a65" class="rv-outer">RV 壓力 ↑↑↑</text>
+  <text x="116" y="401" text-anchor="middle" font-family="Noto Sans TC,sans-serif"
+        font-size="8" fill="#ffb74d">PS → 血被迫改道</text>
+  <!-- connector line to PS zone -->
+  <line x1="116" y1="368" x2="126" y2="86" stroke="#ff8a65" stroke-width="0.8"
+        stroke-dasharray="3 4" opacity="0.35"/>
+
+  <!-- PA flow label -->
+  <text x="154" y="62" font-family="Noto Sans TC,sans-serif" font-size="8" fill="#ffa726" class="sten">流量↓↓</text>
+
+  <!-- Cyanosis result — bottom bar -->
+  <rect x="0" y="468" width="400" height="32" fill="rgba(123,31,162,0.22)"/>
+  <text x="200" y="488" text-anchor="middle" font-family="Noto Sans TC,sans-serif"
+        font-size="11" fill="#ce93d8" letter-spacing="0.5">
+    PS 嚴重度決定 cyanosis 嚴重度
+  </text>
+
+  <!-- ══════════════════════════════════════════
+       VESSEL LABELS
+  ══════════════════════════════════════════ -->
+  <text x="102" y="13" text-anchor="middle" font-family="DM Mono,monospace" font-size="8" fill="#64b5f6">PA（狹窄）</text>
+  <text x="202" y="11" text-anchor="middle" font-family="DM Mono,monospace" font-size="8" fill="#ce93d8">Ao（跨位・混合血）</text>
+  <text x="14" y="145" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="8" fill="#6b7fa8">體靜脈</text>
+  <text x="386" y="142" text-anchor="end" font-family="Noto Sans TC,sans-serif" font-size="8" fill="#6b7fa8">肺靜脈</text>
+  <text x="16" y="270" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="7" fill="#ff8a65">壁厚↑</text>
+
+  <!-- ══════════════════════════════════════════
+       LEGEND
+  ══════════════════════════════════════════ -->
+  <rect x="236" y="434" width="11" height="9" rx="2" fill="#c62828" opacity="0.85"/>
+  <text x="251" y="443" font-family="Noto Sans TC,sans-serif" font-size="9" fill="#ef9a9a">含氧血</text>
+  <rect x="236" y="448" width="11" height="9" rx="2" fill="#1565c0" opacity="0.85"/>
+  <text x="251" y="457" font-family="Noto Sans TC,sans-serif" font-size="9" fill="#64b5f6">缺氧血</text>
+  <rect x="236" y="462" width="11" height="9" rx="2" fill="#9c27b0" opacity="0.85"/>
+  <text x="251" y="471" font-family="Noto Sans TC,sans-serif" font-size="9" fill="#ce93d8">混合血</text>
+
+  <!-- tap hint -->
+  <text x="116" y="458" text-anchor="middle" font-family="Noto Sans TC,sans-serif"
+        font-size="8" fill="#6b7fa8">點擊 ①②③④ 了解各缺陷</text>
+</svg>
+    </div>
+  </div>
+
+  <!-- Defect info panels -->
+  <div class="concept-section" style="padding-top:0">
+    <div class="defect-popup" id="defect-1">
+      <div class="popup-title">① 肺動脈狹窄 Pulmonary Stenosis (PS)</div>
+      <div class="popup-body">
+        往肺部送血的出口<em>變窄了</em>。右心室要用更大的力氣才能把血打出去，就像水管被捏住，流量變少。<br>
+        結果：血液難以到達肺部進行氣體交換→<em>缺氧</em>。
+      </div>
+    </div>
+    <div class="defect-popup" id="defect-2">
+      <div class="popup-title">② 心室中隔缺損 Ventricular Septal Defect (VSD)</div>
+      <div class="popup-body">
+        左、右心室之間的牆有一個<em>洞</em>。因為 PS 使右心室壓力升高，缺氧血穿過這個洞直接流向主動脈（Ao 跨位在 VSD 正上方）。<br><br>
+        血流路徑：<em>RV → VSD → Ao</em>（直接進入體循環），這是 cyanosis 的核心機制。<br>
+        部分含氧血也從 LV 進入 Ao，但主要路徑是從 RV 直走。
+      </div>
+    </div>
+    <div class="defect-popup" id="defect-3">
+      <div class="popup-title">③ 主動脈跨位 Overriding Aorta</div>
+      <div class="popup-body">
+        正常主動脈只接左心室，但 TOF 的主動脈位置偏右，<em>橫跨在 VSD 上方</em>，同時接收左右兩邊的血液。<br>
+        這讓缺氧血更容易直接進入體循環。
+      </div>
+    </div>
+    <div class="defect-popup" id="defect-4">
+      <div class="popup-title">④ 右心室肥厚 Right Ventricular Hypertrophy (RVH)</div>
+      <div class="popup-body">
+        右心室因為長期對抗肺動脈狹窄的阻力，心肌<em>代償性增厚</em>。<br>
+        這其實是前三個缺陷造成的<em>結果</em>，而不是原因。長期下去可能影響右心室功能。
+      </div>
+    </div>
+  </div>
+
+  <!-- Unlock banner (shown when all 4 defects found) -->
+  <div class="unlock-banner" id="unlock-banner">
+    <div class="ub-icon">✦</div>
+    <div class="ub-title">全部解鎖！</div>
+    <div class="ub-sub">你已找出 TOF 的四個心臟缺陷<br>準備好進入配對練習了</div>
+  </div>
+
+  <div id="defect-counter" style="padding: 0 24px 8px; font-size:13px; color: var(--text-muted);">已了解 <span id="defect-count">0</span> / 4 個缺陷</div>
+
+  <button class="next-btn" id="btn-1b-next" onclick="goTo('stage-1c')">繼續 → 配對練習</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 1C: 配對小測驗                        -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-1c">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 1 — PART C</div>
+    <div class="stage-title">配對練習</div>
+    <div class="stage-sub">選擇正確的缺陷名稱，填入對應的描述</div>
+  </div>
+
+  <div class="label-quiz">
+    <div class="label-prompt">從下方選取缺陷名稱，依序填入描述框中</div>
+    <div class="label-bank" id="label-bank">
+      <div class="label-chip" onclick="selectChip(this,'RVH')" data-val="RVH">右心室肥厚 RVH</div>
+      <div class="label-chip" onclick="selectChip(this,'PS')" data-val="PS">肺動脈狹窄 PS</div>
+      <div class="label-chip" onclick="selectChip(this,'OA')" data-val="OA">主動脈跨位</div>
+      <div class="label-chip" onclick="selectChip(this,'VSD')" data-val="VSD">心室中隔缺損 VSD</div>
+    </div>
+
+    <div class="drop-targets" id="drop-targets">
+      <div class="drop-target" onclick="fillTarget(this,'PS')">
+        <div class="target-hint">血液難以進入肺部，氣體交換受阻</div>
+        <div class="target-slot" id="slot-PS">點此填入</div>
+      </div>
+      <div class="drop-target" onclick="fillTarget(this,'VSD')">
+        <div class="target-hint">缺氧血穿過心室之間的洞流向全身</div>
+        <div class="target-slot" id="slot-VSD">點此填入</div>
+      </div>
+      <div class="drop-target" onclick="fillTarget(this,'OA')">
+        <div class="target-hint">主動脈橫跨在左右心室上方</div>
+        <div class="target-slot" id="slot-OA">點此填入</div>
+      </div>
+      <div class="drop-target" onclick="fillTarget(this,'RVH')">
+        <div class="target-hint">右心室代償性增厚，是前三者的結果</div>
+        <div class="target-slot" id="slot-RVH">點此填入</div>
+      </div>
+    </div>
+
+    <div class="feedback-box" id="match-feedback"></div>
+  </div>
+
+  <button class="next-btn" id="btn-1c-next" onclick="goTo('stage-2a')">繼續 → 血流到哪去了？</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 2A: 血流機制                          -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-2a">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 2 — PART A</div>
+    <div class="stage-title">血液到哪裡去了？</div>
+    <div class="stage-sub">了解 TOF 為什麼讓寶寶變藍</div>
+  </div>
+
+  <div class="concept-section">
+    <div class="concept-card">
+      <div class="card-title">正常的血流路線</div>
+      <div class="card-body">
+        全身缺氧血 → 右心房 → 右心室 → <em>肺動脈 → 肺部換氣</em> → 左心房 → 左心室 → 主動脈 → 全身<br><br>
+        每一滴血都要經過肺部補充氧氣，才能回到全身使用。
+      </div>
+    </div>
+
+    <div class="concept-card danger">
+      <div class="card-title">TOF 的血流出了什麼問題？</div>
+      <div class="card-body">
+        肺動脈出口狹窄 → 右心室壓力升高 → 缺氧血從 VSD 的洞<em>繞過肺部</em>，直接流到左心室 → 主動脈把這些缺氧血打到全身<br><br>
+        醫學術語叫做「右到左分流」<span class="en-term">right-to-left shunt</span>。
+      </div>
+    </div>
+  </div>
+
+  <!-- Flow SVG -->
+  <div class="heart-diagram">
+    <div class="diagram-label">TOF 血流示意（紫色＝混合缺氧血）</div>
+    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="300" height="200" fill="#1a1d27" rx="8"/>
+
+      <!-- boxes -->
+      <rect x="10" y="80" width="60" height="36" rx="6" fill="#1565c0" opacity="0.6"/>
+      <text x="40" y="102" text-anchor="middle" fill="#90caf9" font-size="9" font-family="Noto Sans TC">右心室</text>
+
+      <rect x="10" y="14" width="60" height="36" rx="6" fill="#1565c0" opacity="0.3" stroke="#1565c0" stroke-width="1" stroke-dasharray="3 2"/>
+      <text x="40" y="36" text-anchor="middle" fill="#90caf9" font-size="9" font-family="Noto Sans TC">肺動脈（窄）</text>
+
+      <rect x="120" y="80" width="60" height="36" rx="6" fill="#c62828" opacity="0.6"/>
+      <text x="150" y="102" text-anchor="middle" fill="#ef9a9a" font-size="9" font-family="Noto Sans TC">左心室</text>
+
+      <rect x="230" y="80" width="60" height="36" rx="6" fill="#9c27b0" opacity="0.5"/>
+      <text x="260" y="102" text-anchor="middle" fill="#ce93d8" font-size="9" font-family="Noto Sans TC">主動脈</text>
+
+      <rect x="230" y="150" width="60" height="36" rx="6" fill="#9c27b0" opacity="0.35" stroke="#9c27b0" stroke-width="1"/>
+      <text x="260" y="172" text-anchor="middle" fill="#ce93d8" font-size="9" font-family="Noto Sans TC">全身（缺氧）</text>
+
+      <!-- Lung box (dim) -->
+      <rect x="120" y="14" width="60" height="36" rx="6" fill="#37474f" opacity="0.5" stroke="#546e7a" stroke-width="1" stroke-dasharray="4 2"/>
+      <text x="150" y="34" text-anchor="middle" fill="#78909c" font-size="9" font-family="Noto Sans TC">肺部</text>
+      <text x="150" y="44" text-anchor="middle" fill="#78909c" font-size="7" font-family="Noto Sans TC">（流量↓）</text>
+
+      <!-- arrows: RV → PA (reduced, dashed) -->
+      <path d="M 40 80 L 40 50" stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="3 3" fill="none" marker-end="url(#arrow-blue)"/>
+
+      <!-- arrows: RV → LV (VSD shunt, main) -->
+      <path d="M 70 98 L 120 98" stroke="#9c27b0" stroke-width="3" fill="none" marker-end="url(#arrow-purple)" class="flow-path mixed"/>
+      <text x="95" y="93" text-anchor="middle" fill="#ce93d8" font-size="8" font-family="Noto Sans TC">VSD穿越</text>
+
+      <!-- arrows: LV → Ao -->
+      <path d="M 180 98 L 230 98" stroke="#9c27b0" stroke-width="2.5" fill="none" marker-end="url(#arrow-purple)" class="flow-path mixed"/>
+
+      <!-- Ao → 全身 -->
+      <path d="M 260 116 L 260 150" stroke="#9c27b0" stroke-width="2" fill="none" marker-end="url(#arrow-purple)" class="flow-path mixed slow"/>
+
+      <!-- SpO2 label -->
+      <rect x="210" y="152" width="38" height="18" rx="4" fill="rgba(239,83,80,0.2)" stroke="#ef5350" stroke-width="1"/>
+      <text x="229" y="164" text-anchor="middle" fill="#ef5350" font-size="9" font-weight="bold" font-family="Space Mono">~75%</text>
+
+      <!-- arrow markers -->
+      <defs>
+        <marker id="arrow-blue" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#4fc3f7"/>
+        </marker>
+        <marker id="arrow-purple" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#9c27b0"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="spo2-display">
+    <div>
+      <div class="spo2-val">75%</div>
+      <div class="spo2-label">SpO₂ 典型值</div>
+    </div>
+    <div class="spo2-note">正常應有 98–100%。TOF 寶寶因大量缺氧血繞過肺部直接進入體循環，全身氧氣嚴重不足。</div>
+  </div>
+
+  <button class="next-btn show" onclick="goTo('stage-2b')">繼續 → 測驗你的理解</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 2B: 理解測驗                          -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-2b">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 2 — PART B</div>
+    <div class="stage-title">測驗你的理解</div>
+    <div class="stage-sub">三道題確認概念是否清楚</div>
+  </div>
+
+  <!-- Q1 -->
+  <div class="quiz-section" id="q1-section">
+    <div class="quiz-prompt">Q1｜TOF 寶寶出現發紺（皮膚發藍），最根本的原因是什麼？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerQ('q1', this, false, 'fb1')">肺部本身發炎，無法進行氣體交換</button>
+      <button class="option-btn" onclick="answerQ('q1', this, true, 'fb1')">缺氧血經由 VSD 繞過肺部，直接進入體循環</button>
+      <button class="option-btn" onclick="answerQ('q1', this, false, 'fb1')">左心室功能不好，輸出量太低</button>
+      <button class="option-btn" onclick="answerQ('q1', this, false, 'fb1')">右心房壓力太高，導致血液逆流</button>
+    </div>
+    <div class="feedback-box" id="fb1"></div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="quiz-section" id="q2-section" style="display:none">
+    <div class="quiz-prompt">Q2｜在 TOF，為什麼血液會從右心室流向左心室（而不是相反方向）？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerQ('q2', this, false, 'fb2')">右心室的心肌比左心室薄，收縮力較弱</button>
+      <button class="option-btn" onclick="answerQ('q2', this, false, 'fb2')">左心室的 VSD 開口較大，吸力較強</button>
+      <button class="option-btn" onclick="answerQ('q2', this, true, 'fb2')">肺動脈狹窄使右心室壓力升高，超過左心室，血液從高壓往低壓流</button>
+      <button class="option-btn" onclick="answerQ('q2', this, false, 'fb2')">右心室比左心室更靠近主動脈</button>
+    </div>
+    <div class="feedback-box" id="fb2"></div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="quiz-section" id="q3-section" style="display:none">
+    <div class="quiz-prompt">Q3｜TOF 的四個缺陷中，哪一個是其他三個造成的「結果」，而不是原發的構造異常？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerQ('q3', this, false, 'fb3')">肺動脈狹窄 PS</button>
+      <button class="option-btn" onclick="answerQ('q3', this, false, 'fb3')">心室中隔缺損 VSD</button>
+      <button class="option-btn" onclick="answerQ('q3', this, false, 'fb3')">主動脈跨位</button>
+      <button class="option-btn" onclick="answerQ('q3', this, true, 'fb3')">右心室肥厚 RVH</button>
+    </div>
+    <div class="feedback-box" id="fb3"></div>
+  </div>
+
+  <button class="next-btn" id="btn-2b-next" onclick="goTo('stage-done')">查看本日成果</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- DONE                                        -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-done">
+  <div class="summary">
+    <div class="summary-icon">★</div>
+    <div class="summary-title">Stage 1 & 2 完成！</div>
+    <div class="score-badge" id="final-score">答題成績 載入中…</div>
+    <div class="summary-body">
+      你已經掌握了 TOF 的解剖缺陷與血流機制。<br><br>
+      下一關將進入臨床情境：<strong>為什麼 TOF 寶寶會Squatting？遇到 Tet Spell 該怎麼辦？</strong>
+    </div>
+
+    <div class="step-list" id="review-steps" style="text-align:left; max-width:320px; margin: 0 auto 24px;">
+      <div class="step-item" id="rev1">
+        <div class="step-num">1</div>
+        <div class="step-content">TOF＝四個心臟缺陷同時存在（<em>PS、VSD、主動脈跨位、RVH</em>）</div>
+      </div>
+      <div class="step-item" id="rev2">
+        <div class="step-num">2</div>
+        <div class="step-content">PS 造成右心室壓力↑ → 缺氧血經 VSD 流入左心室 → <em>右到左分流</em></div>
+      </div>
+      <div class="step-item" id="rev3">
+        <div class="step-num">3</div>
+        <div class="step-content">缺氧血進入體循環 → SpO₂ 降低 → <em>發紺</em>（cyanosis）</div>
+      </div>
+      <div class="step-item" id="rev4">
+        <div class="step-num">4</div>
+        <div class="step-content">RVH 是代償性結果，心室壁增厚是長期壓力超載的反應</div>
+      </div>
+    </div>
+
+    <button class="next-btn show" style="position:static; width:auto; padding: 14px 32px; display:inline-block;" onclick="goTo('stage-3a')">進入 Stage 3 — Tet Spell ➜</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 3A: Squatting（squatting）的生理機制               -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-3a">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 3 — PART A</div>
+    <div class="stage-title">為什麼 TOF 寶寶愛Squatting？</div>
+    <div class="stage-sub">從一個臨床觀察，理解血流動力學</div>
+  </div>
+
+  <div class="concept-section">
+    <div class="concept-card warn">
+      <div class="card-title">臨床觀察</div>
+      <div class="card-body">
+        TOF 的孩子常常走著走著，突然<em>squatting down</em>，蹲一陣子（squatting）後嘴唇顏色變好一點，再站起來繼續玩。<br><br>
+        這不是孩子在撒嬌，這是他們的身體<em>本能地找到讓自己好過的方法</em>。
+      </div>
+    </div>
+
+    <div class="concept-card">
+      <div class="card-title">關鍵概念：SVR</div>
+      <div class="card-body">
+        體循環血管阻力<span class="en-term">Systemic Vascular Resistance, SVR</span> 是全身血管對血流的「阻力」。<br><br>
+        SVR 高 → 左心室要用更大力才能把血打出去 → 左心室壓力升高<br>
+        SVR 低 → 血液很容易流出去 → 左心室壓力下降
+      </div>
+    </div>
+
+    <div class="concept-card good">
+      <div class="card-title">Squatting 的生理機制</div>
+      <div class="card-body">
+        Squatting → <em>SVR↑ + venous return↑</em><br>
+        → systemic pressure 上升<br>
+        → right-to-left shunt <em>減少</em><br>
+        → 更多血流進入肺循環換氣<br>
+        → SpO₂ 上升 → 寶寶不那麼藍了
+      </div>
+    </div>
+
+    <div class="concept-card danger">
+      <div class="card-title">反過來思考：什麼讓孩子變更藍？</div>
+      <div class="card-body">
+        任何讓 SVR 下降的情況都會加重分流：<br>
+        <em>哭鬧、發燒、脫水、用力、緊張、某些血管擴張藥物</em><br><br>
+        → SVR 下降 → 更多缺氧血跑到體循環 → 發紺加重<br>
+        → 嚴重時觸發 Tet Spell
+      </div>
+    </div>
+  </div>
+
+  <!-- SVR see-saw diagram -->
+  <div class="heart-diagram">
+    <div class="diagram-label">SVR 與分流方向的關係</div>
+    <svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg">
+      <rect width="300" height="160" fill="#1a1d27" rx="8"/>
+
+      <!-- LEFT side: SVR high (squat) -->
+      <rect x="10" y="20" width="120" height="55" rx="8" fill="#1b5e20" opacity="0.4" stroke="#66bb6a" stroke-width="1"/>
+      <text x="70" y="38" text-anchor="middle" fill="#66bb6a" font-size="10" font-weight="bold" font-family="Noto Sans TC">SVR 上升</text>
+      <text x="70" y="52" text-anchor="middle" fill="#a5d6a7" font-size="9" font-family="Noto Sans TC">（Squatting 時）</text>
+      <text x="70" y="66" text-anchor="middle" fill="#a5d6a7" font-size="8" font-family="Noto Sans TC">分流↓ → SpO₂↑</text>
+
+      <!-- arrow right: bad -->
+      <path d="M 70 82 L 70 100" stroke="#66bb6a" stroke-width="2" marker-end="url(#arr-g)"/>
+      <rect x="30" y="102" width="80" height="22" rx="5" fill="#1b5e20" opacity="0.3"/>
+      <text x="70" y="117" text-anchor="middle" fill="#66bb6a" font-size="9" font-family="Noto Sans TC">寶寶比較舒服</text>
+
+      <!-- RIGHT side: SVR low (crying) -->
+      <rect x="170" y="20" width="120" height="55" rx="8" fill="#b71c1c" opacity="0.3" stroke="#ef5350" stroke-width="1"/>
+      <text x="230" y="38" text-anchor="middle" fill="#ef5350" font-size="10" font-weight="bold" font-family="Noto Sans TC">SVR 下降</text>
+      <text x="230" y="52" text-anchor="middle" fill="#ef9a9a" font-size="9" font-family="Noto Sans TC">（哭鬧/發燒）</text>
+      <text x="230" y="66" text-anchor="middle" fill="#ef9a9a" font-size="8" font-family="Noto Sans TC">分流↑ → SpO₂↓</text>
+
+      <path d="M 230 82 L 230 100" stroke="#ef5350" stroke-width="2" marker-end="url(#arr-r)"/>
+      <rect x="190" y="102" width="80" height="22" rx="5" fill="#b71c1c" opacity="0.2"/>
+      <text x="230" y="117" text-anchor="middle" fill="#ef5350" font-size="9" font-family="Noto Sans TC">發紺加重</text>
+
+      <!-- VS label -->
+      <text x="150" y="52" text-anchor="middle" fill="#455a7a" font-size="11" font-weight="bold" font-family="Space Mono">VS</text>
+
+      <!-- divider -->
+      <line x1="150" y1="15" x2="150" y2="145" stroke="#2e3350" stroke-width="1" stroke-dasharray="4 3"/>
+
+      <!-- bottom note -->
+      <text x="150" y="148" text-anchor="middle" fill="#455a7a" font-size="8" font-family="Noto Sans TC">SVR↑ → systemic pressure↑ → 分流↓ → 氧合改善</text>
+
+      <defs>
+        <marker id="arr-g" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#66bb6a"/>
+        </marker>
+        <marker id="arr-r" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#ef5350"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- Quick check Q -->
+  <div class="quiz-section">
+    <div class="quiz-prompt">快速確認｜麻醉中若給予大量血管擴張劑（如 propofol 快速推注），對 TOF 病人最直接的風險是？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerStage3('s3q1', this, false, 'fb-s3q1')">肺動脈壓力上升，右心室超載</button>
+      <button class="option-btn" onclick="answerStage3('s3q1', this, true, 'fb-s3q1')">SVR 下降，右到左分流加重，SpO₂ 急速下降</button>
+      <button class="option-btn" onclick="answerStage3('s3q1', this, false, 'fb-s3q1')">左心室輸出量增加，血壓過高</button>
+      <button class="option-btn" onclick="answerStage3('s3q1', this, false, 'fb-s3q1')">VSD 洞口被血栓堵住</button>
+    </div>
+    <div class="feedback-box" id="fb-s3q1"></div>
+  </div>
+
+  <button class="next-btn" id="btn-3a-next" onclick="goTo('stage-3b')">繼續 → 什麼是 Tet Spell？</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 3B: Tet Spell 概念                    -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-3b">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 3 — PART B</div>
+    <div class="stage-title">Tet Spell 是什麼？</div>
+    <div class="stage-sub">認識這個危及生命的急性發作</div>
+  </div>
+
+  <div class="concept-section">
+    <div class="concept-card danger">
+      <div class="card-title">定義</div>
+      <div class="card-body">
+        Tet Spell<span class="en-term">Hypercyanotic Spell</span> 是 TOF 病人突發的<em>急性嚴重缺氧發作</em>。<br><br>
+        觸發因素使右到左分流突然大量增加，SpO₂ 在短時間內急速下降，若不即時處置可能造成腦損傷甚至死亡。
+      </div>
+    </div>
+
+    <div class="concept-card warn">
+      <div class="card-title">常見觸發因素</div>
+      <div class="card-body">
+        <em>哭鬧</em>（最常見）、發燒、脫水、用力排便、突然起立<br>
+        麻醉誘導（SVR↓）、血管擴張藥物<br>
+        心跳加速（HR↑ → RV 充填時間↓ → 肺血流↓）<br>
+        <em>RV outflow spasm</em>（RVOT 動態痙攣，可獨立或合併加重）
+      </div>
+    </div>
+
+    <div class="concept-card">
+      <div class="card-title">Tet Spell 的惡性循環</div>
+      <div class="card-body">
+        觸發 → SVR↓ 或 HR↑<br>
+        → 右到左分流↑ → SpO₂↓<br>
+        → 缺氧使寶寶更激動哭鬧<br>
+        → 哭鬧使 SVR 更低、HR 更快<br>
+        → <em>分流更嚴重</em>（惡性循環）<br><br>
+        打破這個循環是處置的核心目標。
+      </div>
+    </div>
+  </div>
+
+  <!-- SpO2 drop indicator -->
+  <div class="spo2-display" style="margin-bottom:24px">
+    <div>
+      <div class="spo2-val" style="color: var(--accent2); animation: spo2-drop 1.5s ease-in-out infinite alternate;">↓50%</div>
+      <div class="spo2-label">Spell 時 SpO₂</div>
+    </div>
+    <div class="spo2-note">Tet Spell 發作時 SpO₂ 可急速跌至 50% 以下，數分鐘內即可造成不可逆腦損傷。時間就是腦細胞。</div>
+  </div>
+
+  <button class="next-btn show" onclick="goTo('stage-3c')">進入情境處置 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 3C: Tet Spell 情境處置（互動）        -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-3c">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 3 — PART C</div>
+    <div class="stage-title">情境處置</div>
+    <div class="stage-sub">依照正確順序，帶這個寶寶度過 Tet Spell</div>
+  </div>
+
+  <!-- Scenario -->
+  <div class="scenario-box">
+    <div class="scenario-title">情境</div>
+    <div class="scenario-body">
+      一名 8 個月大 TOF 未矯正的寶寶，於麻醉誘導後 SpO₂ 從 78% 急速下降至 <strong>52%</strong>，心跳 168 bpm，嘴唇發紺明顯加重，寶寶開始激動哭鬧。<br><br>
+      你是麻醉護理師，麻醉科醫師請你協助。
+    </div>
+  </div>
+
+  <!-- Step-by-step scenario questions -->
+  <div id="tet-steps">
+
+    <!-- Step 1 -->
+    <div class="quiz-section" id="tet-s1">
+      <div class="quiz-prompt" style="border-left-color: var(--accent2);">第一步｜立即最優先做什麼？</div>
+      <div class="options-grid">
+        <button class="option-btn" onclick="answerTet(1, this, false)">馬上給 morphine IV</button>
+        <button class="option-btn" onclick="answerTet(1, this, true)">將寶寶擺成膝胸臥位（knee-chest position），同時給 100% 氧氣</button>
+        <button class="option-btn" onclick="answerTet(1, this, false)">快速靜脈輸液補充血容量</button>
+        <button class="option-btn" onclick="answerTet(1, this, false)">給 atropine 增加心跳</button>
+      </div>
+      <div class="feedback-box" id="tet-fb1"></div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="quiz-section" id="tet-s2" style="display:none">
+      <div class="quiz-prompt" style="border-left-color: var(--accent2);">第二步｜姿勢擺好、氧氣給上，SpO₂ 仍在 55%。下一步藥物首選？</div>
+      <div class="options-grid">
+        <button class="option-btn" onclick="answerTet(2, this, false)">Epinephrine（腎上腺素）</button>
+        <button class="option-btn" onclick="answerTet(2, this, true)">Phenylephrine 或 Norepinephrine（升高 SVR）</button>
+        <button class="option-btn" onclick="answerTet(2, this, false)">Nitroprusside（血管擴張劑）</button>
+        <button class="option-btn" onclick="answerTet(2, this, false)">Dobutamine（增強心肌收縮）</button>
+      </div>
+      <div class="feedback-box" id="tet-fb2"></div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="quiz-section" id="tet-s3" style="display:none">
+      <div class="quiz-prompt" style="border-left-color: var(--accent2);">第三步｜給了升壓藥，HR 仍快（160 bpm），RVOT 痙攣懷疑持續。下一步？</div>
+      <div class="options-grid">
+        <button class="option-btn" onclick="answerTet(3, this, false)">給 Atropine 繼續加快心跳</button>
+        <button class="option-btn" onclick="answerTet(3, this, true)">給 Propranolol IV（放鬆 RVOT 痙攣、降低 HR）</button>
+        <button class="option-btn" onclick="answerTet(3, this, false)">給 Furosemide 利尿</button>
+        <button class="option-btn" onclick="answerTet(3, this, false)">拔管觀察</button>
+      </div>
+      <div class="feedback-box" id="tet-fb3"></div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="quiz-section" id="tet-s4" style="display:none">
+      <div class="quiz-prompt" style="border-left-color: var(--accent2);">第四步｜以上處置後 SpO₂ 回到 72%，情況稍穩定。下列哪項補充處置也是重要的？</div>
+      <div class="options-grid">
+        <button class="option-btn" onclick="answerTet(4, this, false)">立即手術矯正 TOF</button>
+        <button class="option-btn" onclick="answerTet(4, this, false)">給 Calcium 補充</button>
+        <button class="option-btn" onclick="answerTet(4, this, true)">給 Morphine IV（鎮靜、降低交感神經張力、減少 RVOT 痙攣）</button>
+        <button class="option-btn" onclick="answerTet(4, this, false)">停止所有血管活性藥物</button>
+      </div>
+      <div class="feedback-box" id="tet-fb4"></div>
+    </div>
+
+  </div>
+
+  <button class="next-btn" id="btn-3c-next" onclick="goTo('stage-3d')">查看 Tet Spell 完整處置流程</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 3D: 完整處置流程總覽                  -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-3d">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 3 — PART D</div>
+    <div class="stage-title">Tet Spell 處置總覽</div>
+    <div class="stage-sub">完整流程，從優先序到藥物邏輯</div>
+  </div>
+
+  <div class="concept-section">
+
+    <div class="concept-card good">
+      <div class="card-title">處置核心邏輯</div>
+      <div class="card-body">
+        所有步驟圍繞兩個目標：<br>
+        <em>① SVR 上升</em>（減少右到左分流）<br>
+        <em>② HR 下降 + RVOT 放鬆</em>（讓更多血液進入肺動脈）
+      </div>
+    </div>
+
+    <!-- Protocol steps -->
+    <div style="padding: 0 0 8px;">
+      <div class="protocol-step" id="ps1">
+        <div class="ps-num">1</div>
+        <div class="ps-body">
+          <div class="ps-title">膝胸臥位 Knee-chest position</div>
+          <div class="ps-desc">壓迫下肢血管 → SVR↑ → 分流↓。立即、免藥、有效。同步給 100% O₂。</div>
+        </div>
+      </div>
+      <div class="protocol-step" id="ps2">
+        <div class="ps-num">2</div>
+        <div class="ps-body">
+          <div class="ps-title">Morphine 0.1–0.2 mg/kg IV</div>
+          <div class="ps-desc">降低交感神經張力，緩解 RVOT 痙攣，鎮靜減少哭鬧，打破惡性循環。</div>
+        </div>
+      </div>
+      <div class="protocol-step" id="ps3">
+        <div class="ps-num">3</div>
+        <div class="ps-body">
+          <div class="ps-title">Phenylephrine / Norepinephrine</div>
+          <div class="ps-desc">純 α 作用 → SVR↑，不加快心跳。是 Tet Spell 升壓藥首選邏輯。<br>
+          <span style="color: var(--accent2); font-size:12px;">避免 Epinephrine：β 效果會讓 HR↑、RVOT 更痙攣。</span></div>
+        </div>
+      </div>
+      <div class="protocol-step" id="ps4">
+        <div class="ps-num">4</div>
+        <div class="ps-body">
+          <div class="ps-title">Propranolol 0.01–0.1 mg/kg IV</div>
+          <div class="ps-desc">β 阻斷 → HR↓ + RVOT 痙攣↓ → 更多血液能進入肺動脈換氣。</div>
+        </div>
+      </div>
+      <div class="protocol-step" id="ps5">
+        <div class="ps-num">5</div>
+        <div class="ps-body">
+          <div class="ps-title">補充 Volume + NaHCO₃</div>
+          <div class="ps-desc">維持前負荷；代謝性酸中毒（嚴重缺氧後常見）若不糾正會加重惡性循環，NaHCO₃ 適量使用。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-card danger">
+      <div class="card-title">絕對禁忌</div>
+      <div class="card-body">
+        <em>血管擴張劑</em>（nitroprusside、hydralazine）→ SVR↓ → 分流爆增<br>
+        <em>純 β 交感藥</em>（dobutamine 單用、epinephrine 大量）→ HR↑ + 血管擴張<br>
+        <em>快速 propofol 推注誘導</em>（未預防 SVR 驟降）
+      </div>
+    </div>
+
+  </div>
+
+  <button class="next-btn show" onclick="goTo('stage-3e')">Stage 3 總結 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 3E: Stage 3 完成                     -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-3e">
+  <div class="summary">
+    <div class="summary-icon">★</div>
+    <div class="summary-title">Stage 3 完成！</div>
+    <div class="score-badge" id="s3-score">答題成績 載入中…</div>
+    <div class="summary-body">
+      你已掌握 Tet Spell 的觸發機制、惡性循環與處置邏輯。<br><br>
+      下一關：<strong>麻醉誘導策略 — 如何讓 TOF 寶寶安全入睡？</strong>
+    </div>
+
+    <div class="step-list" id="s3-review" style="text-align:left; max-width:320px; margin: 0 auto 24px;">
+      <div class="step-item" id="s3r1">
+        <div class="step-num">1</div>
+        <div class="step-content">Squatting = SVR↑ → 分流↓，這是生理代償，不是偶然</div>
+      </div>
+      <div class="step-item" id="s3r2">
+        <div class="step-num">2</div>
+        <div class="step-content">Tet Spell 核心：<em>哭鬧 → SVR↓ / HR↑ → 分流↑ → 更缺氧 → 更哭</em>（惡性循環）</div>
+      </div>
+      <div class="step-item" id="s3r3">
+        <div class="step-num">3</div>
+        <div class="step-content">第一步永遠是：<em>膝胸臥位 + 100% O₂</em>，免藥且立即有效</div>
+      </div>
+      <div class="step-item" id="s3r4">
+        <div class="step-num">4</div>
+        <div class="step-content">升壓選 <em>Phenylephrine</em>（純 SVR↑，不加 HR）；避免 Epinephrine</div>
+      </div>
+    </div>
+
+    <button class="next-btn show" style="position:static; width:auto; padding: 14px 32px; display:inline-block;" onclick="goTo('stage-4a')">進入 Stage 4 — 麻醉誘導策略 ➜</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 4A: 誘導前評估                        -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-4a">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 4 — PART A</div>
+    <div class="stage-title">麻醉誘導：進開刀房前要知道什麼？</div>
+    <div class="stage-sub">TOF 病人麻醉最危險的時刻之一，就是誘導期</div>
+  </div>
+  <div class="concept-section">
+    <div class="concept-card danger">
+      <div class="card-title">為什麼誘導期特別危險？</div>
+      <div class="card-body">
+        大多數麻醉誘導藥物都會讓血管<em>擴張（SVR↓）</em>或讓<em>心跳加快</em>。<br><br>
+        對一般病人這沒關係，但對 TOF 病人，這兩件事都是觸發 Tet Spell 的導火線。<br><br>
+        因此誘導策略必須<em>反過來設計</em>：選對藥、控好速度、備好解救措施。
+      </div>
+    </div>
+    <div class="concept-card">
+      <div class="card-title">誘導前評估重點</div>
+      <div class="card-body">
+        <em>基礎 SpO₂</em><span class="en-term">baseline saturation</span> — 這個寶寶平時是多少？70% 還是 85%？<br>
+        術前是否有<em> Tet Spell 病史</em>？頻率？<br>
+        目前是否在用<em> Propranolol 預防</em>？（若有，術前通常繼續服用）<br>
+        心導管或超音波：<em>PS 嚴重程度、VSD 大小</em>，決定分流量
+      </div>
+    </div>
+    <div class="concept-card warn">
+      <div class="card-title">備藥清單（麻醉護理師需準備）</div>
+      <div class="card-body">
+        <em>Phenylephrine</em>（稀釋備用，SVR 下降時急救）<br>
+        <em>Propranolol</em>（RVOT 痙攣、心跳過快時）<br>
+        <em>Ketamine</em>（備用誘導藥，可維持 SVR）<br>
+        <em>Atropine</em>（迷走神經反射時，用量需謹慎）<br>
+        去顫器、急救車就位
+      </div>
+    </div>
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-4b')">繼續 → 吸入誘導 vs 靜脈誘導</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 4B: 誘導方式比較                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-4b">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 4 — PART B</div>
+    <div class="stage-title">吸入誘導 vs 靜脈誘導</div>
+    <div class="stage-sub">兩條路各有優缺點，選擇取決於病人狀態</div>
+  </div>
+  <div class="concept-section">
+    <div class="compare-header">
+      <div class="compare-col-label" style="background:rgba(79,195,247,0.1);border:1px solid var(--accent);border-radius:8px 8px 0 0;">
+        吸入誘導<span class="en-term">Inhalation induction</span>
+      </div>
+      <div class="compare-col-label" style="background:rgba(255,167,38,0.1);border:1px solid var(--accent4);border-radius:8px 8px 0 0;">
+        靜脈誘導<span class="en-term">IV induction</span>
+      </div>
+    </div>
+    <div class="compare-row">
+      <div class="compare-cell" style="border-color:var(--accent);">
+        <div class="compare-cell-title" style="color:var(--accent);">藥物</div>
+        Sevoflurane（首選）<br>
+        <span style="font-size:12px;color:var(--text-muted);">濃度漸增，避免突然高濃度</span>
+      </div>
+      <div class="compare-cell" style="border-color:var(--accent4);">
+        <div class="compare-cell-title" style="color:var(--accent4);">藥物</div>
+        Ketamine 首選<br>
+        <span style="font-size:12px;color:var(--text-muted);">維持 SVR、輕度交感刺激</span>
+      </div>
+    </div>
+    <div class="compare-row">
+      <div class="compare-cell" style="border-color:var(--accent);">
+        <div class="compare-cell-title" style="color:var(--accent);">優點</div>
+        無需先建立靜脈通路<br>寶寶哭鬧較少（面罩引導）<br>適合合作度低的小小孩
+      </div>
+      <div class="compare-cell" style="border-color:var(--accent4);">
+        <div class="compare-cell-title" style="color:var(--accent4);">優點</div>
+        速度可精準控制<br>Ketamine 維持 SVR 有利<br>可迅速給救援藥物
+      </div>
+    </div>
+    <div class="compare-row">
+      <div class="compare-cell" style="border-color:var(--accent);">
+        <div class="compare-cell-title" style="color:var(--accent);">風險</div>
+        高濃度 Sevoflurane 會<em style="color:var(--accent2)">降 SVR</em><br>需緩慢漸增避免驟降<br>哭鬧抵抗 → 觸發 Tet Spell
+      </div>
+      <div class="compare-cell" style="border-color:var(--accent4);">
+        <div class="compare-cell-title" style="color:var(--accent4);">風險</div>
+        Propofol 快推 → <em style="color:var(--accent2)">SVR 崩跌</em><br>若無靜脈通路需先建立<br>建立 IV 時哭鬧本身是風險
+      </div>
+    </div>
+    <div class="concept-card" style="margin-top:16px;">
+      <div class="card-title">避免使用的誘導藥物</div>
+      <div class="card-body">
+        <em>Propofol 大量快推</em>：SVR 驟降，最高風險<br>
+        <em>Thiopental</em>：強力血管擴張作用<br>
+        <em>Halothane</em>：心律不整風險高（現已幾乎不用）
+      </div>
+    </div>
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-4c')">繼續 → 情境判斷題</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 4C: 誘導策略選擇題                    -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-4c">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 4 — PART C</div>
+    <div class="stage-title">情境判斷</div>
+    <div class="stage-sub">三個不同情境，測試你的判斷</div>
+  </div>
+
+  <div class="quiz-section" id="s4-c1">
+    <div class="scenario-box" style="margin:0 0 16px;">
+      <div class="scenario-title">案例 A</div>
+      <div class="scenario-body">6 個月大男嬰，基礎 SpO₂ 82%，無 Tet Spell 病史，哭鬧劇烈，靜脈通路尚未建立。麻醉科醫師選擇吸入誘導。</div>
+    </div>
+    <div class="quiz-prompt">吸入誘導時最重要的注意事項是？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS4('c1',this,false,'fb-c1')">盡快達到高濃度 Sevoflurane，縮短誘導時間</button>
+      <button class="option-btn" onclick="answerS4('c1',this,true,'fb-c1')">Sevoflurane 濃度緩慢漸增，全程監測 SpO₂，備好 Phenylephrine</button>
+      <button class="option-btn" onclick="answerS4('c1',this,false,'fb-c1')">改用 Propofol 吸入，對 SVR 影響較小</button>
+      <button class="option-btn" onclick="answerS4('c1',this,false,'fb-c1')">先給 Atropine 預防心跳過慢</button>
+    </div>
+    <div class="feedback-box" id="fb-c1"></div>
+  </div>
+
+  <div class="quiz-section" id="s4-c2" style="display:none">
+    <div class="scenario-box" style="margin:0 0 16px;">
+      <div class="scenario-title">案例 B</div>
+      <div class="scenario-body">10 個月大女嬰，基礎 SpO₂ 68%，過去一個月 2 次 Tet Spell，靜脈通路已建立，狀態相對穩定。麻醉科醫師選擇靜脈誘導。</div>
+    </div>
+    <div class="quiz-prompt">靜脈誘導首選藥物為？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS4('c2',this,false,'fb-c2')">Propofol 2 mg/kg 快速推注</button>
+      <button class="option-btn" onclick="answerS4('c2',this,true,'fb-c2')">Ketamine 1–2 mg/kg IV，緩慢給予</button>
+      <button class="option-btn" onclick="answerS4('c2',this,false,'fb-c2')">Thiopental 5 mg/kg IV</button>
+      <button class="option-btn" onclick="answerS4('c2',this,false,'fb-c2')">Midazolam 大劑量單獨誘導</button>
+    </div>
+    <div class="feedback-box" id="fb-c2"></div>
+  </div>
+
+  <div class="quiz-section" id="s4-c3" style="display:none">
+    <div class="quiz-prompt">誘導插管完成後，SpO₂ 突然從 80% 降至 60%，HR 155 bpm。最可能的原因？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS4('c3',this,false,'fb-c3')">氣管內管位置太深（右主支氣管）</button>
+      <button class="option-btn" onclick="answerS4('c3',this,false,'fb-c3')">麻醉藥過量導致呼吸抑制</button>
+      <button class="option-btn" onclick="answerS4('c3',this,true,'fb-c3')">Tet Spell：誘導刺激引起 SVR↓ 或 HR↑，右到左分流急增</button>
+      <button class="option-btn" onclick="answerS4('c3',this,false,'fb-c3')">血氧計故障，數值不準確</button>
+    </div>
+    <div class="feedback-box" id="fb-c3"></div>
+  </div>
+
+  <button class="next-btn" id="btn-4c-next" onclick="goTo('stage-4d')">查看誘導策略重點整理</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 4D: 誘導策略總覽                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-4d">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 4 — PART D</div>
+    <div class="stage-title">誘導策略重點整理</div>
+    <div class="stage-sub">原則只有一個：全程維持 SVR，不讓它掉</div>
+  </div>
+  <div class="concept-section">
+    <div class="concept-card good">
+      <div class="card-title">TOF 誘導四大核心原則</div>
+      <div class="card-body">
+        <em>① 維持 SVR</em>（避免所有血管擴張藥物）<br>
+        <em>② 控制 HR</em>（避免心跳過快，充填時間不夠）<br>
+        <em>③ 消除誘發因素</em>（哭鬧、疼痛、缺氧）<br>
+        <em>④ 救援藥物備妥</em>，反應要在 30 秒內
+      </div>
+    </div>
+
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;letter-spacing:0.5px;">完整流程（逐步揭示）</div>
+
+    <div class="protocol-step" id="ip1">
+      <div class="ps-num" style="background:var(--accent3);">前</div>
+      <div class="ps-body">
+        <div class="ps-title">術前用藥</div>
+        <div class="ps-desc">Midazolam 口服（鎮靜減少哭鬧）<br>若已在用 Propranolol → <em>術前繼續服用</em>，勿停藥（反彈性 RVOT 痙攣風險）</div>
+      </div>
+    </div>
+    <div class="protocol-step" id="ip2">
+      <div class="ps-num" style="background:var(--accent3);">1</div>
+      <div class="ps-body">
+        <div class="ps-title">進室前確認</div>
+        <div class="ps-desc">確認基礎 SpO₂ / 備好 Phenylephrine 稀釋液 / 確認去顫器就位 / 告知手術團隊目前 baseline</div>
+      </div>
+    </div>
+    <div class="protocol-step" id="ip3">
+      <div class="ps-num" style="background:var(--accent3);">2</div>
+      <div class="ps-body">
+        <div class="ps-title">誘導（依病人選擇路線）</div>
+        <div class="ps-desc">吸入路線：Sevoflurane <em>緩慢漸增</em>，勿快速衝高濃度<br>靜脈路線：<em>Ketamine</em> 為主，可合併低劑量 Midazolam</div>
+      </div>
+    </div>
+    <div class="protocol-step" id="ip4">
+      <div class="ps-num" style="background:var(--accent3);">3</div>
+      <div class="ps-body">
+        <div class="ps-title">插管前後</div>
+        <div class="ps-desc">插管刺激短暫升高 SVR（對 TOF 有利）<br>插管後 SpO₂ 下降 → 立即懷疑 Tet Spell，啟動處置流程</div>
+      </div>
+    </div>
+    <div class="protocol-step" id="ip5">
+      <div class="ps-num" style="background:var(--accent3);">4</div>
+      <div class="ps-body">
+        <div class="ps-title">維持期</div>
+        <div class="ps-desc">低濃度吸入劑（Sevoflurane &lt; 2%）<br>Fentanyl 為主要鎮痛（不影響 SVR）<br><em>持續監測 SpO₂ 趨勢</em>，趨勢比單一數值更重要</div>
+      </div>
+    </div>
+
+    <div class="concept-card danger" style="margin-top:16px;">
+      <div class="card-title">誘導期禁忌一覽</div>
+      <div class="card-body">
+        <em>Propofol 快速大劑量推注</em>（SVR 驟降）<br>
+        <em>Thiopental</em>（強力血管擴張）<br>
+        <em>允許哭鬧過久才誘導</em>（持續交感刺激 → HR↑）<br>
+        <em>過度通氣</em>（PaCO₂↓ → 肺血管阻力↑ → 肺血流↓ → 分流↑）
+      </div>
+    </div>
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-4e')">Stage 4 總結 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 4E: Stage 4 完成                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-4e">
+  <div class="summary">
+    <div class="summary-icon">★</div>
+    <div class="summary-title">Stage 4 完成！</div>
+    <div class="score-badge" id="s4-score">答題成績 載入中…</div>
+    <div class="summary-body">
+      你已掌握 TOF 麻醉誘導的核心策略與危險時機。<br><br>
+      下一關：<strong>術中監測判讀 — SpO₂ 下降時如何鑑別？</strong>
+    </div>
+    <div class="step-list" id="s4-review" style="text-align:left;max-width:320px;margin:0 auto 24px;">
+      <div class="step-item" id="s4r1">
+        <div class="step-num">1</div>
+        <div class="step-content">誘導期是高危險時刻：大多數藥物讓 <em>SVR↓</em>，對 TOF 是地雷</div>
+      </div>
+      <div class="step-item" id="s4r2">
+        <div class="step-num">2</div>
+        <div class="step-content">靜脈誘導選 <em>Ketamine</em>（維持 SVR）；禁止 Propofol 快推</div>
+      </div>
+      <div class="step-item" id="s4r3">
+        <div class="step-num">3</div>
+        <div class="step-content">吸入誘導用 <em>Sevoflurane 緩慢漸增</em>，不衝高濃度</div>
+      </div>
+      <div class="step-item" id="s4r4">
+        <div class="step-num">4</div>
+        <div class="step-content">插管後 SpO₂ 下降 → 第一時間懷疑 <em>Tet Spell</em>，啟動處置</div>
+      </div>
+    </div>
+    <button class="next-btn show" style="position:static;width:auto;padding:14px 32px;display:inline-block;" onclick="goTo('stage-5a')">期待 Stage 5 ➜</button>
+  </div>
+</div>
+
+<script>
+  // ── State ──
+  let score = 0;
+  let totalQ = 3;
+  let answered = { q1: false, q2: false, q3: false };
+  let defectsSeen = new Set();
+  let selectedChip = null;
+  let matchScore = 0;
+  let matchTotal = 4;
+
+  // ── Navigation ──
+  function goTo(id) {
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+    updateDots(id);
+
+    if (id === 'stage-done') showReview();
+  }
+
+  function updateDots(id) {
+    const map = {
+      'stage-1a': 1, 'stage-1b': 1, 'stage-1c': 1,
+      'stage-2a': 2, 'stage-2b': 2,
+      'stage-done': 3
+    };
+    const cur = map[id] || 1;
+    for (let i = 1; i <= 7; i++) {
+      const d = document.getElementById('dot-' + i);
+      if (!d) continue;
+      d.className = 'dot';
+      if (i < cur) d.classList.add('done');
+      else if (i === cur) d.classList.add('active');
+    }
+  }
+
+  // ── Defect click ──
+  // Track SVG zone elements per defect number
+  const defectZoneIds = { 1: 'zone1', 2: 'zone2', 3: 'zone3', 4: 'zone4' };
+  // Colors per defect
+  const defectColors = {
+    1: '#ffa726', // PS - amber
+    2: '#ce93d8', // VSD - purple
+    3: '#ef5350', // Ao - red
+    4: '#ff8a65'  // RVH - orange
+  };
+
+  function showDefect(n) {
+    // Hide all popups, show selected
+    document.querySelectorAll('.defect-popup').forEach(p => p.classList.remove('show'));
+    const popup = document.getElementById('defect-' + n);
+    if (popup) popup.classList.add('show');
+
+    // Visual hit on the SVG zone: glow + scale
+    const zone = document.getElementById('zone' + n);
+    if (zone) {
+      zone.classList.add('defect-zone-hit');
+      // Brighten the stroke
+      zone.setAttribute('stroke-opacity', '1');
+      zone.setAttribute('fill-opacity', '0.35');
+      // Add ✔ overlay (via a sibling text node in SVG)
+      const checkId = 'check-' + n;
+      if (!document.getElementById(checkId)) {
+        const svg = zone.closest('svg');
+        const cx = parseFloat(zone.getAttribute('cx') || zone.getBBox().x + zone.getBBox().width/2);
+        const cy = parseFloat(zone.getAttribute('cy') || zone.getBBox().y + zone.getBBox().height/2);
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('id', checkId);
+        txt.setAttribute('x', cx + 12);
+        txt.setAttribute('y', cy - 12);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-family', 'DM Mono, monospace');
+        txt.setAttribute('font-size', '12');
+        txt.setAttribute('font-weight', '700');
+        txt.setAttribute('fill', '#6ee7b7');
+        txt.textContent = '✔';
+        svg.appendChild(txt);
+      }
+    }
+
+    // Track seen
+    defectsSeen.add(n);
+    const countEl = document.getElementById('defect-count');
+    if (countEl) countEl.textContent = defectsSeen.size;
+
+    // Mission bar pulse
+    const mbar = document.getElementById('mission-bar');
+    if (mbar) {
+      mbar.style.borderColor = 'rgba(110,231,183,0.5)';
+      setTimeout(() => { mbar.style.borderColor = ''; }, 600);
+    }
+
+    if (defectsSeen.size >= 4) {
+      // Show unlock banner with slight delay for drama
+      setTimeout(() => {
+        const banner = document.getElementById('unlock-banner');
+        if (banner) banner.classList.add('show');
+        // Mission bar turns green
+        if (mbar) {
+          mbar.style.background = 'rgba(110,231,183,0.10)';
+          mbar.style.borderColor = 'rgba(110,231,183,0.40)';
+          mbar.style.color = '#6ee7b7';
+        }
+      }, 400);
+      setTimeout(() => {
+        document.getElementById('btn-1b-next').classList.add('show');
+      }, 900);
+    }
+  }
+
+  // ── Chip select (label quiz) ──
+  function selectChip(el, val) {
+    if (el.classList.contains('used')) return;
+    document.querySelectorAll('.label-chip').forEach(c => c.classList.remove('selected'));
+    if (selectedChip === val) {
+      selectedChip = null;
+      return;
+    }
+    el.classList.add('selected');
+    selectedChip = val;
+  }
+
+  function fillTarget(target, correctVal) {
+    if (!selectedChip) return;
+
+    const slot = target.querySelector('.target-slot');
+    if (slot.classList.contains('filled')) return; // already filled
+
+    const isCorrect = selectedChip === correctVal;
+    const chipLabel = document.querySelector(`.label-chip[data-val="${selectedChip}"]`).textContent;
+
+    slot.textContent = chipLabel;
+    slot.classList.add('filled');
+    target.classList.remove('highlight');
+    target.classList.add(isCorrect ? 'filled-correct' : 'filled-wrong');
+
+    if (isCorrect) matchScore++;
+    document.querySelector(`.label-chip[data-val="${selectedChip}"]`).classList.add('used');
+    document.querySelectorAll('.label-chip').forEach(c => c.classList.remove('selected'));
+    selectedChip = null;
+
+    // check completion
+    const filled = document.querySelectorAll('.target-slot.filled').length;
+    if (filled >= matchTotal) {
+      const fb = document.getElementById('match-feedback');
+      fb.className = 'feedback-box show ' + (matchScore === matchTotal ? 'correct-fb' : 'wrong-fb');
+      fb.innerHTML = matchScore === matchTotal
+        ? `完美！四個缺陷都配對正確。你已經掌握 TOF 的基本解剖架構。`
+        : `完成配對。答對 ${matchScore}/${matchTotal} 個。可以回到上一頁複習後再試。`;
+      document.getElementById('btn-1c-next').classList.add('show');
+    }
+  }
+
+  // ── Q&A ──
+  const feedbacks = {
+    fb1: {
+      correct: '正確！右到左分流（right-to-left shunt）是 TOF 發紺的核心機制。缺氧血繞過肺部直接進入體循環，SpO₂ 才會這麼低。',
+      wrong: '不對。TOF 的肺部本身是正常的，問題在於血液根本沒有機會到達肺部進行氣體交換，因為缺氧血走了 VSD 的捷徑繞過去了。'
+    },
+    fb2: {
+      correct: '完全正確！這是流體的基本原理：血液永遠從高壓流向低壓。PS 造成右心室壓力升高，才使血液往 VSD 方向分流。',
+      wrong: '不對。關鍵是壓力梯度。肺動脈狹窄讓右心室壓力升高，超過左心室壓力，血液才從右往左流過 VSD。'
+    },
+    fb3: {
+      correct: '正確！RVH 是右心室長期對抗高壓的代償反應，就像肌肉被訓練後增厚一樣。它本身不是發育異常，是其他三個缺陷造成的後果。',
+      wrong: '再想想。TOF 的根本發育問題是前三個（PS、VSD、主動脈跨位），而 RVH 是心臟長期在高壓環境下工作才出現的代償性變化。'
+    }
+  };
+
+  const questionOrder = ['q1','q2','q3'];
+
+  function answerQ(qid, btn, isCorrect, fbId) {
+    if (answered[qid]) return;
+    answered[qid] = true;
+
+    const siblings = btn.parentElement.querySelectorAll('.option-btn');
+    siblings.forEach(b => {
+      b.disabled = true;
+    });
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+    if (isCorrect) score++;
+
+    const fb = document.getElementById(fbId);
+    fb.className = 'feedback-box show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.textContent = isCorrect ? feedbacks[fbId].correct : feedbacks[fbId].wrong;
+
+    // show next question after delay
+    const idx = questionOrder.indexOf(qid);
+    if (idx < questionOrder.length - 1) {
+      setTimeout(() => {
+        document.getElementById('q' + (idx+2) + '-section').style.display = 'block';
+        document.getElementById('q' + (idx+2) + '-section').style.animation = 'fadeUp 0.4s ease';
+        document.getElementById('q' + (idx+2) + '-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 1200);
+    } else {
+      setTimeout(() => {
+        document.getElementById('btn-2b-next').classList.add('show');
+        document.getElementById('btn-2b-next').scrollIntoView({ behavior: 'smooth' });
+      }, 1200);
+    }
+  }
+
+  // ── Summary ──
+  function showReview() {
+    const total = score + '/' + totalQ;
+    document.getElementById('final-score').textContent = '答題成績 ' + total;
+    const steps = ['rev1','rev2','rev3','rev4'];
+    steps.forEach((id, i) => {
+      setTimeout(() => {
+        document.getElementById(id).classList.add('revealed');
+      }, 200 + i * 180);
+    });
+  }
+
+  // ── Stage 3 state ──
+  let s3Score = 0;
+  let s3Answered = { s3q1: false };
+  let tetAnswered = { 1: false, 2: false, 3: false, 4: false };
+  let tetScore = 0;
+
+  const s3Feedbacks = {
+    's3q1': {
+      correct: '正確！Propofol 快速推注是 SVR 驟降的常見原因。對 TOF 病人，SVR↓ → systemic pressure↓ → right-to-left shunt 急速增加，SpO₂ 在數秒內崩跌。加上 RV outflow spasm 若同時發生，則直接觸發 Tet Spell。這是為什麼誘導選藥和給藥速度都極度關鍵。',
+      wrong: '不對。血管擴張劑讓 SVR 下降，這對 TOF 病人極度危險。SVR↓ → 左心室壓力低於右心室 → 更多缺氧血從 VSD 繞過肺部直接進體循環 → SpO₂ 急速下降。'
+    }
+  };
+
+  const tetFeedbacks = {
+    1: {
+      correct: '正確！膝胸臥位是第一步，機制是壓迫下肢血管提升 SVR，同時給高流量氧氣。這個動作立即有效，且不需要等藥物準備。在醫院外也能做。',
+      wrong: '不是最優先。膝胸臥位（knee-chest position）是立即且免藥的第一步，能快速提升 SVR，減少分流。藥物是在姿勢無法改善後才依序加上。'
+    },
+    2: {
+      correct: '正確！Phenylephrine（或 Norepinephrine）是純 α 作用升壓藥，只升高 SVR，不加快心跳。這正是 Tet Spell 所需：SVR↑ → 分流↓。避免使用 Epinephrine，因為其 β 效果會讓 HR 更快、RVOT 更痙攣。',
+      wrong: '不對。Tet Spell 需要純 SVR 上升的藥物。Phenylephrine 或 Norepinephrine 只有 α 效果，不會加快心跳。Epinephrine 的 β 效果反而讓心跳加速、RVOT 更痙攣，是禁忌。血管擴張劑更是絕對禁忌。'
+    },
+    3: {
+      correct: '正確！Propranolol（β blocker）在 Tet Spell 的作用：降低 HR（充填時間↑ → 肺血流↑）+ 放鬆 RVOT 痙攣（讓出口稍微打開）。是第三線藥物。',
+      wrong: '不對。當 RVOT 痙攣懷疑時，Propranolol 是正確選擇。它降低心跳（增加充填時間）並放鬆右心室出口痙攣，讓更多血液能進入肺動脈。Atropine 加快心跳會讓情況更糟。'
+    },
+    4: {
+      correct: '正確！Morphine 有三個作用：① 鎮靜減少哭鬧 → 交感張力↓ → SVR 較穩定；② 直接放鬆 RVOT 痙攣；③ 降低整體氧耗。是 Tet Spell 重要的輔助藥物。',
+      wrong: '不對。Morphine 在 Tet Spell 是重要的輔助用藥，能鎮靜、降低交感張力、放鬆 RVOT 痙攣，打破「哭鬧→加重缺氧→更哭鬧」的惡性循環。'
+    }
+  };
+
+  function answerStage3(qid, btn, isCorrect) {
+    if (s3Answered[qid]) return;
+    s3Answered[qid] = true;
+    if (isCorrect) s3Score++;
+
+    btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    const fb = document.getElementById('fb-' + qid);
+    fb.className = 'feedback-box show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.textContent = isCorrect ? s3Feedbacks[qid].correct : s3Feedbacks[qid].wrong;
+
+    setTimeout(() => {
+      document.getElementById('btn-3a-next').classList.add('show');
+      document.getElementById('btn-3a-next').scrollIntoView({ behavior: 'smooth' });
+    }, 1200);
+  }
+
+  function answerTet(step, btn, isCorrect) {
+    if (tetAnswered[step]) return;
+    tetAnswered[step] = true;
+    if (isCorrect) tetScore++;
+
+    btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    const fb = document.getElementById('tet-fb' + step);
+    fb.className = 'feedback-box show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.textContent = isCorrect ? tetFeedbacks[step].correct : tetFeedbacks[step].wrong;
+
+    // unlock next step
+    const nextStep = step + 1;
+    if (nextStep <= 4) {
+      setTimeout(() => {
+        const el = document.getElementById('tet-s' + nextStep);
+        el.style.display = 'block';
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 1400);
+    } else {
+      setTimeout(() => {
+        document.getElementById('btn-3c-next').classList.add('show');
+        document.getElementById('btn-3c-next').scrollIntoView({ behavior: 'smooth' });
+      }, 1400);
+    }
+  }
+
+  // Stage 3D reveal protocol steps
+  const origGoTo = goTo;
+  function goTo(id) {
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+    updateDots(id);
+
+    if (id === 'stage-done') showReview();
+    if (id === 'stage-3d') revealProtocol();
+    if (id === 'stage-3e') showS3Review();
+    if (id === 'stage-4d') revealInductionProtocol();
+    if (id === 'stage-4e') showS4Review();
+    if (id === 'stage-5e') showS5Review();
+    if (id === 'stage-6f') showS6Review();
+    if (id === 'stage-7final') showFinal();
+  }
+
+  function revealProtocol() {
+    ['ps1','ps2','ps3','ps4','ps5'].forEach((id, i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('revealed');
+      }, 150 + i * 200);
+    });
+  }
+
+  function showS3Review() {
+    const total = (s3Score + tetScore) + '/' + (1 + 4);
+    document.getElementById('s3-score').textContent = '答題成績 ' + total;
+    ['s3r1','s3r2','s3r3','s3r4'].forEach((id, i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('revealed');
+      }, 200 + i * 180);
+    });
+  }
+
+  // patch updateDots for stage 3
+  const origUpdateDots = updateDots;
+  function updateDots(id) {
+    const map = {
+      'stage-1a': 1, 'stage-1b': 1, 'stage-1c': 1,
+      'stage-2a': 2, 'stage-2b': 2,
+      'stage-done': 3,
+      'stage-3a': 3, 'stage-3b': 3, 'stage-3c': 3, 'stage-3d': 3, 'stage-3e': 3,
+      'stage-4a': 4, 'stage-4b': 4, 'stage-4c': 4, 'stage-4d': 4, 'stage-4e': 4,
+      'stage-5a': 5, 'stage-5b': 5, 'stage-5c': 5, 'stage-5d': 5, 'stage-5e': 5,
+      'stage-6a': 6, 'stage-6b': 6, 'stage-6c': 6, 'stage-6d': 6, 'stage-6e': 6, 'stage-6f': 6,
+      'stage-7a': 7, 'stage-7b': 7, 'stage-7c': 7, 'stage-7d': 7, 'stage-7e': 7, 'stage-7f': 7, 'stage-7final': 7
+    };
+    const cur = map[id] || 1;
+    for (let i = 1; i <= 7; i++) {
+      const d = document.getElementById('dot-' + i);
+      if (!d) continue;
+      d.className = 'dot';
+      if (i < cur) d.classList.add('done');
+      else if (i === cur) d.classList.add('active');
+    }
+  }
+
+  // ── Stage 4 state ──
+  let s4Score = 0;
+  let s4Answered = { c1: false, c2: false, c3: false };
+
+  const s4Feedbacks = {
+    c1: {
+      correct: '正確！Sevoflurane 緩慢漸增是安全關鍵。濃度太快升高會讓 SVR 驟降，對 TOF 寶寶非常危險。全程監測 SpO₂ 並備妥 Phenylephrine 是標準做法。',
+      wrong: '不對。快速推高 Sevoflurane 濃度會讓 SVR 驟降，觸發 Tet Spell。正確做法是緩慢漸增，讓身體有時間適應，同時備妥 Phenylephrine 隨時應對 SVR 下降。'
+    },
+    c2: {
+      correct: '正確！Ketamine 是 TOF 靜脈誘導的首選，因為它能維持甚至輕度提升 SVR（交感神經刺激作用），不像 Propofol 會讓血管大幅擴張。給藥速度也要緩慢。',
+      wrong: '不對。Ketamine 才是 TOF 靜脈誘導的首選。它能維持 SVR，不會造成血管擴張。Propofol 快推是高風險的選擇，Thiopental 也有強力血管擴張作用，兩者都不適合。'
+    },
+    c3: {
+      correct: '正確！插管後 SpO₂ 急速下降合併心跳加快，在 TOF 病人要第一時間懷疑 Tet Spell。誘導藥物的血管擴張效果加上插管刺激後的應激反應，可能造成這樣的情況。立即進入 Tet Spell 處置流程。',
+      wrong: '氣管內管位置不對確實也可能造成 SpO₂ 下降，但合併 HR 快速上升更符合 Tet Spell 的表現。在 TOF 病人，插管後任何 SpO₂ 下降都應優先懷疑 Tet Spell，同時排除機械性原因。'
+    }
+  };
+
+  function answerS4(qid, btn, isCorrect, fbId) {
+    if (s4Answered[qid]) return;
+    s4Answered[qid] = true;
+    if (isCorrect) s4Score++;
+
+    btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    const fb = document.getElementById(fbId);
+    fb.className = 'feedback-box show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.textContent = isCorrect ? s4Feedbacks[qid].correct : s4Feedbacks[qid].wrong;
+
+    const order = ['c1','c2','c3'];
+    const idx = order.indexOf(qid);
+    if (idx < order.length - 1) {
+      setTimeout(() => {
+        const nextId = 's4-' + order[idx + 1];
+        const el = document.getElementById(nextId);
+        el.style.display = 'block';
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 1300);
+    } else {
+      setTimeout(() => {
+        document.getElementById('btn-4c-next').classList.add('show');
+        document.getElementById('btn-4c-next').scrollIntoView({ behavior: 'smooth' });
+      }, 1300);
+    }
+  }
+
+  function showS4Review() {
+    document.getElementById('s4-score').textContent = '答題成績 ' + s4Score + '/3';
+    ['s4r1','s4r2','s4r3','s4r4'].forEach((id, i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('revealed');
+      }, 200 + i * 180);
+    });
+  }
+
+  function revealInductionProtocol() {
+    ['ip1','ip2','ip3','ip4','ip5'].forEach((id, i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('revealed');
+      }, 150 + i * 200);
+    });
+  }
+
+
+  // ── Stage 5 state ──
+  let s5Score = 0;
+  let s5Answered = { q1: false, q2: false, q3: false };
+
+  const s5Feedbacks = {
+    q1: {
+      correct: '正確！緩慢下降（3 分鐘）+ HR 無變化 + ETCO₂ 正常，符合肺塌陷的模式。先確認 ETT 深度，再考慮 recruitment maneuver。Tet Spell 的特徵是急速崩跌配合 HR 飆高。',
+      wrong: '再想想。這個情境的線索是：SpO₂ 緩慢下降、HR 無變化、ETCO₂ 正常。Tet Spell 通常在幾十秒內急速下降並合併 HR 飆高。緩慢且穩定的 HR 更傾向肺部或機械性原因。'
+    },
+    q2: {
+      correct: '正確！急速崩跌 + HR 飆升 + 血壓下降 + 手術野血色變暗 = Tet Spell 的典型表現。此時需要立即啟動處置：回報、給 Phenylephrine 升 SVR，同時讓麻醉醫師確認並排除其他原因。注意不要用 Epinephrine——它的 β 效果會讓 HR 更快。',
+      wrong: '不對。這個情境符合 Tet Spell：急速崩跌 + HR↑ + 血壓↓ + 手術野血色暗。先給 O₂ 然後等待不夠積極；ETT 聽診雖然重要但不是最優先；Epinephrine 的 β 效果在 Tet Spell 是禁忌。需要立即回報並給 Phenylephrine。'
+    },
+    q3: {
+      correct: '完全正確！這正是 Stage 1 & 2 學到的核心概念：右到左分流讓缺氧血繞過肺部直接進入體循環。不管你給多少氧氣，只要分流沒有減少，血液就不會去肺部換氣。這也是為什麼處置重點是 SVR↑，而不是單純給氧。',
+      wrong: '不對。TOF 的肺部本身是正常的。問題在於血液透過 VSD 繞過肺部直接進入體循環，即使肺泡裡充滿 100% 的氧氣，根本沒有血液流過去換氣。這也是 Tet Spell 最危險的地方——給氧效果有限，必須處理根本原因（SVR）。'
+    }
+  };
+
+  function answerS5(qid, btn, isCorrect, fbId) {
+    if (s5Answered[qid]) return;
+    s5Answered[qid] = true;
+    if (isCorrect) s5Score++;
+
+    btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    const fb = document.getElementById(fbId);
+    fb.className = 'feedback-box show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.textContent = isCorrect ? s5Feedbacks[qid].correct : s5Feedbacks[qid].wrong;
+
+    const order = ['q1','q2','q3'];
+    const idx = order.indexOf(qid);
+    if (idx < order.length - 1) {
+      setTimeout(() => {
+        const nextEl = document.getElementById('s5-' + order[idx+1]);
+        nextEl.style.display = 'block';
+        nextEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 1300);
+    } else {
+      setTimeout(() => {
+        document.getElementById('btn-5c-next').classList.add('show');
+        document.getElementById('btn-5c-next').scrollIntoView({ behavior: 'smooth' });
+      }, 1300);
+    }
+  }
+
+  function toggleDiff(n) {
+    const body = document.getElementById('dbody' + n);
+    const arrow = document.getElementById('darr' + n);
+    const isOpen = body.classList.contains('open');
+    // close all
+    [1,2,3].forEach(i => {
+      document.getElementById('dbody' + i).classList.remove('open');
+      document.getElementById('darr' + i).classList.remove('open');
+    });
+    if (!isOpen) {
+      body.classList.add('open');
+      arrow.classList.add('open');
+    }
+  }
+
+  function showS5Review() {
+    document.getElementById('s5-score').textContent = '答題成績 ' + s5Score + '/3';
+    ['s5r1','s5r2','s5r3','s5r4'].forEach((id, i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('revealed');
+      }, 200 + i * 180);
+    });
+  }
+
+
+  // ── Stage 6 state ──
+  let s6Score = 0;
+  let s6Answered = { q1: false, q2: false, q3: false };
+
+  const s6Feedbacks = {
+    q1: {
+      correct: '正確！CVP 升高（右心室打不出去，血液回堵）+ 低血壓（心輸出量不足）+ 尿量減少（腎灌流差）= 右心室衰竭的典型三聯徵。SpO₂ 維持尚可是因為 VSD 已修補，分流消失。處置方向：Milrinone 降低 PVR 同時增強收縮力，謹慎管理液體量。',
+      wrong: '不對。CVP↑ + 低血壓 + 尿量↓ 這三個加在一起是右心室衰竭的典型組合。CVP 升高是右心室射血障礙導致靜脈回流受阻的結果，而不是容積不足（容積不足時 CVP 會下降）。殘存 VSD 的主要表現是雜音和 SpO₂ 未如預期改善，Tet Spell 在 VSD 已修補後較少再發。'
+    },
+    q2: {
+      correct: '正確！QRS 窄 + 心跳快 + P 波看不清楚或解離 = JET 的典型表現。與心室頻脈不同，JET 的 QRS 是窄的（傳導正常）。處置：降體溫至 35°C（減少自律性）、Amiodarone、補 K⁺ 和 Mg²⁺。不需要電擊，JET 對電擊無效。',
+      wrong: '再想想。QRS 窄排除了心室頻脈（VT 的 QRS 寬大）。P 波與 QRS 解離且心跳 158 bpm，更符合 JET（交界性異位心搏過速）。完全性 AV block 的心跳通常很慢（40–60 bpm），不是快速心律。JET 的處置重點是降溫而非電擊或節律器。'
+    },
+    q3: {
+      correct: '正確！術後新出現雜音 + SpO₂ 未達預期（矯正後應接近正常，94% 仍偏低）+ 超音波補片旁殘存血流 = 殘存 VSD。術後 LV 壓力恢復正常並高於 RV，分流方向由術前的右到左，變為術後的左到右。需要密切追蹤，視缺口大小決定是否需要再次介入。',
+      wrong: '不對。術後殘存 VSD 的特徵：新出現的收縮期雜音 + SpO₂ 未如預期上升 + 超音波顯示補片旁殘存血流。術後左心室壓力恢復（高於右心室），所以分流方向變為左到右，不再像術前的右到左。RV 衰竭的主要表現是 CVP 升高和低血壓，而非新出現的雜音。'
+    }
+  };
+
+  function answerS6(qid, btn, isCorrect, fbId) {
+    if (s6Answered[qid]) return;
+    s6Answered[qid] = true;
+    if (isCorrect) s6Score++;
+
+    btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    const fb = document.getElementById(fbId);
+    fb.className = 'feedback-box show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.textContent = isCorrect ? s6Feedbacks[qid].correct : s6Feedbacks[qid].wrong;
+
+    const order = ['q1','q2','q3'];
+    const idx = order.indexOf(qid);
+    if (idx < order.length - 1) {
+      setTimeout(() => {
+        const nextEl = document.getElementById('s6-' + order[idx+1]);
+        nextEl.style.display = 'block';
+        nextEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 1400);
+    } else {
+      setTimeout(() => {
+        document.getElementById('btn-6e-next').classList.add('show');
+        document.getElementById('btn-6e-next').scrollIntoView({ behavior: 'smooth' });
+      }, 1400);
+    }
+  }
+
+  function toggleDiff(n) {
+    const body = document.getElementById('dbody' + n);
+    const arrow = document.getElementById('darr' + n);
+    if (!body || !arrow) return;
+    const isOpen = body.classList.contains('open');
+    // close all (both numbered and lettered)
+    document.querySelectorAll('.diff-body').forEach(b => b.classList.remove('open'));
+    document.querySelectorAll('.diff-arrow').forEach(a => a.classList.remove('open'));
+    if (!isOpen) {
+      body.classList.add('open');
+      arrow.classList.add('open');
+    }
+  }
+
+  function showS6Review() {
+    document.getElementById('s6-score').textContent = '答題成績 ' + s6Score + '/3';
+    ['s6r1','s6r2','s6r3','s6r4'].forEach((id, i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('revealed');
+      }, 200 + i * 180);
+    });
+  }
+
+
+  // ── Stage 7 state ──
+  let s7Score = 0;
+  let s7Answered = { q1:false, q2:false, q3:false, q4:false, q5:false };
+
+  const s7Feedbacks = {
+    q1: {
+      correct: '正確！Phenylephrine 稀釋液備妥是誘導期 Tet Spell 的關鍵防線。SVR 一旦下降，能在 30 秒內給藥是最重要的。Atropine 是心跳過慢的備藥，Epinephrine 在 Tet Spell 是禁忌（β 效果讓 HR↑），讓嬰兒持續哭鬧只會讓 SpO₂ 更低。',
+      wrong: '不對。誘導期最重要的備藥是 Phenylephrine（純 α，SVR↑），因為誘導藥物最大的風險是 SVR 驟降。Epinephrine 的 β 效果在 TOF 是危險的，Atropine 不是最直接的預防措施，讓嬰兒持續哭鬧則會持續加重缺氧。'
+    },
+    q2: {
+      correct: '正確！小恩已有靜脈通路，且 SpO₂ 正在下滑、哭鬧中。Ketamine 是靜脈誘導首選，能維持甚至輕度提升 SVR，讓分流不至於進一步惡化。緩慢推注是關鍵——Ketamine 也不能太快。',
+      wrong: '不對。Ketamine 是 TOF 靜脈誘導的首選，因為它能維持 SVR 並有輕度交感刺激作用。Propofol 快推是高風險禁忌（SVR 驟降）；Thiopental 也有強力血管擴張作用；等待只會讓小恩繼續缺氧，SpO₂ 持續下滑。'
+    },
+    q3: {
+      correct: '正確！SpO₂ 急速崩跌 + HR↑ + BP↓ + 手術野血色暗 + ETCO₂ 正常 = Tet Spell 的典型組合。第一步是給 Phenylephrine（SVR↑ → 分流↓），同時確認 ETT 位置排除機械性原因。Epinephrine 的 β 效果會讓 HR 更快、RVOT 更痙攣，是禁忌。單純給 O₂ 對 Tet Spell 效果有限，因為血液沒有通過肺部。',
+      wrong: '不對。這是 Tet Spell 的典型表現。Epinephrine 是禁忌（β 效果加重惡性循環）；單純給 O₂ 對 Tet Spell 效果有限（血液繞過肺部，O₂ 進不到血液裡）；停止手術不是第一步，先處置血流動力學才是關鍵。正確做法是 Phenylephrine SVR↑ + 排除 ETT 問題。'
+    },
+    q4: {
+      correct: '正確！這才是真正的臨床交班重點。小恩術前 RVH 嚴重、Tet Spell 病史頻繁，術後 RV 功能恢復需要時間，是 RV 衰竭的高風險族群。ICU 護理師需要知道這個背景，才能對 CVP 升高、尿量下降保持警覺。SpO₂ 改善只是手術成功的一部分，術後監測同樣重要。',
+      wrong: '不對。最重要的交班內容是這個孩子的高風險背景：嚴重 RVH + Tet Spell 病史，術後 ICU 需要密切監測 CVP、尿量和心律。SpO₂ 正常是好消息，但不代表術後就安全了——RV 衰竭可以在術後數小時內發生。'
+    },
+    q5: {
+      correct: '正確！CVP↑（右心室回堵）+ 低血壓（心輸出量不足）+ 尿量↓（腎灌流差）+ 肝大（靜脈回流受阻）= 右心室衰竭的完整四聯徵。SpO₂ 維持是因為 VSD 已修補，但右心室本身的功能在術後需要時間恢復。處置方向：Milrinone、謹慎液體管理、降低 PVR（避免缺氧/高碳酸血症/酸中毒）。',
+      wrong: '再想一下。術後出血時 CVP 通常下降（容積不足）；殘存 VSD 主要表現是新出現的雜音和 SpO₂ 未改善。CVP↑ + 低血壓 + 尿少 + 肝大這個組合是右心室衰竭的典型四聯徵——右心室無法有效射血，血液回堵到靜脈系統（CVP↑），體循環灌流不足（低血壓 + 尿少 + 肝大）。'
+    }
+  };
+
+  function answerS7(qid, btn, isCorrect, fbId) {
+    if (s7Answered[qid]) return;
+    s7Answered[qid] = true;
+    if (isCorrect) s7Score++;
+
+    btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    const fb = document.getElementById(fbId);
+    fb.className = 'feedback-box show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.textContent = isCorrect ? s7Feedbacks[qid].correct : s7Feedbacks[qid].wrong;
+
+    const nextBtnMap = {
+      q1: 'btn-7b-next', q2: 'btn-7c-next',
+      q3: 'btn-7d-next', q4: 'btn-7e-next', q5: 'btn-7f-next'
+    };
+    setTimeout(() => {
+      const btn = document.getElementById(nextBtnMap[qid]);
+      if (btn) { btn.classList.add('show'); btn.scrollIntoView({ behavior: 'smooth' }); }
+    }, 1400);
+  }
+
+  function showFinal() {
+    // tally all scores
+    const totalCorrect = score + s3Score + tetScore + s4Score + s5Score + s6Score + s7Score;
+    const totalQ_all = 3 + 1 + 4 + 3 + 3 + 3 + 5;
+    document.getElementById('s7-score').textContent = '總答題成績 ' + totalCorrect + ' / ' + totalQ_all;
+
+    // light stars based on score
+    const pct = totalCorrect / totalQ_all;
+    setTimeout(() => document.getElementById('fs1').classList.add('lit'), 300);
+    if (pct >= 0.6) setTimeout(() => document.getElementById('fs2').classList.add('lit'), 600);
+    if (pct >= 0.85) setTimeout(() => document.getElementById('fs3').classList.add('lit'), 900);
+
+    // reveal summary cards
+    ['fsc1','fsc2','fsc3','fsc4','fsc5','fsc6'].forEach((id,i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('revealed');
+      }, 400 + i * 150);
+    });
+  }
+
+</script>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 5A: 術中監測概念                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-5a">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 5 — PART A</div>
+    <div class="stage-title">術中 SpO₂ 下降：先別慌，先思考</div>
+    <div class="stage-sub">學會鑑別，才能給對處置</div>
+  </div>
+  <div class="concept-section">
+    <div class="concept-card warn">
+      <div class="card-title">麻醉護理師的角色</div>
+      <div class="card-body">
+        開刀房裡 SpO₂ 一掉，身為麻醉護理師，<em>你是第一個看到數字的人</em>。<br><br>
+        在你大聲回報之前，腦袋裡要快速跑過幾個問題：是機器問題？是肺的問題？還是心臟的問題（Tet Spell）？<br><br>
+        鑑別方向決定了接下來 30 秒的行動。
+      </div>
+    </div>
+    <div class="concept-card">
+      <div class="card-title">監測重點：不只看 SpO₂ 數字</div>
+      <div class="card-body">
+        <em>趨勢</em>比單次數值更重要：緩慢滑落 vs 急速崩跌，意義完全不同<br>
+        <em>同步觀察 HR</em>：HR 飆高 → Tet Spell 可能性大<br>
+        <em>血壓</em>：SVR 是否維持？<br>
+        <em>ETCO₂</em>：管路通暢？通氣量是否適當？<br>
+        <em>外觀</em>：嘴唇顏色、手術野出血顏色（暗紅 vs 鮮紅）
+      </div>
+    </div>
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-5b')">繼續 → 鑑別診斷流程</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 5B: 鑑別診斷分類                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-5b">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 5 — PART B</div>
+    <div class="stage-title">SpO₂ 下降的三大類原因</div>
+    <div class="stage-sub">點擊每個分類，展開鑑別要點</div>
+  </div>
+  <div class="concept-section">
+
+    <div class="diff-card" id="diff1" onclick="toggleDiff(1)">
+      <div class="diff-header">
+        <div class="diff-icon" style="background:rgba(79,195,247,0.15);color:var(--accent);">M</div>
+        <div>
+          <div class="diff-title">機械性原因</div>
+          <div class="diff-sub">氣管內管、呼吸迴路、血氧計</div>
+        </div>
+        <div class="diff-arrow" id="darr1">▶</div>
+      </div>
+      <div class="diff-body" id="dbody1">
+        <div class="diff-item"><em>ETT 移位</em>：插太深進右主支氣管 → 左肺塌陷 → SpO₂↓<br>
+          <span class="diff-clue">線索：胸廓起伏不對稱、ETCO₂ 波形正常但 SpO₂ 漸降</span></div>
+        <div class="diff-item"><em>ETT 脫管或阻塞</em>：痰液堵塞、管路扭折<br>
+          <span class="diff-clue">線索：通氣阻力突然升高、ETCO₂ 消失或異常</span></div>
+        <div class="diff-item"><em>血氧計探頭問題</em>：探頭鬆脫、末梢灌流差（低溫、低血壓）<br>
+          <span class="diff-clue">線索：波形不規則、換手指夾後數值恢復正常</span></div>
+      </div>
+    </div>
+
+    <div class="diff-card" id="diff2" onclick="toggleDiff(2)">
+      <div class="diff-header">
+        <div class="diff-icon" style="background:rgba(255,167,38,0.15);color:var(--accent4);">L</div>
+        <div>
+          <div class="diff-title">肺部原因</div>
+          <div class="diff-sub">通氣不足、肺塌陷、氣胸</div>
+        </div>
+        <div class="diff-arrow" id="darr2">▶</div>
+      </div>
+      <div class="diff-body" id="dbody2">
+        <div class="diff-item"><em>肺塌陷 Atelectasis</em>：長時間手術、分泌物積聚<br>
+          <span class="diff-clue">線索：SpO₂ 緩慢滑落，可用 recruitment maneuver 改善</span></div>
+        <div class="diff-item"><em>支氣管痙攣 Bronchospasm</em>：喘鳴聲、通氣阻力升高<br>
+          <span class="diff-clue">線索：ETCO₂ 呈現 shark fin 波形</span></div>
+        <div class="diff-item"><em>氣胸 Pneumothorax</em>：胸腔鏡手術、CV 置管後<br>
+          <span class="diff-clue">線索：SpO₂ 急速下降合併血壓下降、氣管偏移</span></div>
+      </div>
+    </div>
+
+    <div class="diff-card" id="diff3" onclick="toggleDiff(3)">
+      <div class="diff-header">
+        <div class="diff-icon" style="background:rgba(239,83,80,0.15);color:var(--accent2);">H</div>
+        <div>
+          <div class="diff-title">心臟原因（Tet Spell）</div>
+          <div class="diff-sub">右到左分流急增，最需快速識別</div>
+        </div>
+        <div class="diff-arrow" id="darr3">▶</div>
+      </div>
+      <div class="diff-body" id="dbody3">
+        <div class="diff-item"><em>右到左分流急增</em>：SVR↓ 或 HR↑ 觸發<br>
+          <span class="diff-clue">線索：SpO₂ <em>急速崩跌</em>（幾十秒內），合併 <em>HR↑</em>，ETT 位置與 ETCO₂ 正常</span></div>
+        <div class="diff-item"><em>與肺部原因最大區別</em>：<br>
+          肺部原因 → SpO₂ 緩慢下降，給 100% O₂ + 調整通氣有改善<br>
+          Tet Spell → SpO₂ 急速下降，<em>給 O₂ 效果有限</em>，需 SVR 介入</div>
+        <div class="diff-item"><em>立即處置</em>：Phenylephrine IV + 膝胸姿勢（清醒病人）<br>
+          同時排除機械性原因</div>
+      </div>
+    </div>
+
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-5c')">進入情境判斷 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 5C: 術中情境判斷題                    -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-5c">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 5 — PART C</div>
+    <div class="stage-title">術中情境判斷</div>
+    <div class="stage-sub">看數字、看線索，決定下一步</div>
+  </div>
+
+  <div class="quiz-section" id="s5-q1">
+    <div class="scenario-box" style="margin:0 0 16px;">
+      <div class="scenario-title">情境 A</div>
+      <div class="scenario-body">
+        TOF 矯正術中，SpO₂ 從 82% 在 <strong>3 分鐘內緩慢滑落至 74%</strong>。HR 110 bpm（術前基礎），血壓穩定，ETCO₂ 波形正常，通氣阻力無明顯變化。
+      </div>
+    </div>
+    <div class="quiz-prompt">最可能的原因，以及第一步處置？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS5('q1',this,false,'fb-s5q1')">Tet Spell — 立即給 Phenylephrine IV</button>
+      <button class="option-btn" onclick="answerS5('q1',this,true,'fb-s5q1')">肺塌陷 — 考慮 recruitment maneuver，確認 ETT 深度</button>
+      <button class="option-btn" onclick="answerS5('q1',this,false,'fb-s5q1')">血氧計探頭脫落 — 換位置重夾</button>
+      <button class="option-btn" onclick="answerS5('q1',this,false,'fb-s5q1')">氣胸 — 立即停刀準備胸管</button>
+    </div>
+    <div class="feedback-box" id="fb-s5q1"></div>
+  </div>
+
+  <div class="quiz-section" id="s5-q2" style="display:none">
+    <div class="scenario-box" style="margin:0 0 16px;">
+      <div class="scenario-title">情境 B</div>
+      <div class="scenario-body">
+        TOF 未矯正，腹部手術術中。SpO₂ <strong>在 40 秒內從 76% 急速跌至 54%</strong>，HR 由 120 飆至 158 bpm，血壓從 80/50 降至 65/40 mmHg，ETCO₂ 正常，外科醫師說手術野血液顏色變很暗。
+      </div>
+    </div>
+    <div class="quiz-prompt">你最優先的行動是？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS5('q2',this,false,'fb-s5q2')">先做 ETT 聽診確認位置</button>
+      <button class="option-btn" onclick="answerS5('q2',this,false,'fb-s5q2')">立即給 Epinephrine 升壓</button>
+      <button class="option-btn" onclick="answerS5('q2',this,true,'fb-s5q2')">大聲回報 Tet Spell，給 Phenylephrine，同時讓麻醉醫師評估</button>
+      <button class="option-btn" onclick="answerS5('q2',this,false,'fb-s5q2')">先調高呼吸器 FiO₂ 至 100%，等待觀察</button>
+    </div>
+    <div class="feedback-box" id="fb-s5q2"></div>
+  </div>
+
+  <div class="quiz-section" id="s5-q3" style="display:none">
+    <div class="quiz-prompt">情境 B 中，為什麼給 100% FiO₂ 對 Tet Spell 效果有限？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS5('q3',this,false,'fb-s5q3')">呼吸器氧氣輸出系統故障</button>
+      <button class="option-btn" onclick="answerS5('q3',this,true,'fb-s5q3')">缺氧血繞過肺部直接進體循環，即使肺部氧氣再多，血液根本沒有機會到達肺部換氣</button>
+      <button class="option-btn" onclick="answerS5('q3',this,false,'fb-s5q3')">TOF 病人肺部功能異常，無法吸收氧氣</button>
+      <button class="option-btn" onclick="answerS5('q3',this,false,'fb-s5q3')">高濃度氧氣會讓肺血管收縮，加重缺氧</button>
+    </div>
+    <div class="feedback-box" id="fb-s5q3"></div>
+  </div>
+
+  <button class="next-btn" id="btn-5c-next" onclick="goTo('stage-5d')">查看鑑別重點整理</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 5D: 鑑別速查表                        -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-5d">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 5 — PART D</div>
+    <div class="stage-title">SpO₂ 下降鑑別速查</div>
+    <div class="stage-sub">臨床上你要記住的關鍵對比</div>
+  </div>
+  <div class="concept-section">
+
+    <div style="overflow-x:auto;">
+      <table class="diff-table">
+        <thead>
+          <tr>
+            <th>特徵</th>
+            <th style="color:var(--accent4);">肺部/機械</th>
+            <th style="color:var(--accent2);">Tet Spell</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>下降速度</td>
+            <td>緩慢（分鐘）</td>
+            <td class="tet-cell">急速（秒）</td>
+          </tr>
+          <tr>
+            <td>HR 變化</td>
+            <td>無明顯變化</td>
+            <td class="tet-cell">HR 明顯↑</td>
+          </tr>
+          <tr>
+            <td>ETCO₂</td>
+            <td>可能異常</td>
+            <td class="tet-cell">通常正常</td>
+          </tr>
+          <tr>
+            <td>給 100% O₂</td>
+            <td>有效改善</td>
+            <td class="tet-cell">效果有限</td>
+          </tr>
+          <tr>
+            <td>手術野血色</td>
+            <td>較無特異性</td>
+            <td class="tet-cell">明顯變暗紅</td>
+          </tr>
+          <tr>
+            <td>處置方向</td>
+            <td>調整通氣/ETT</td>
+            <td class="tet-cell">SVR↑（Phenylephrine）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="concept-card good" style="margin-top:16px;">
+      <div class="card-title">麻醉護理師的快速判斷口訣</div>
+      <div class="card-body">
+        急速跌 + HR飆 + O₂無效 → <em>優先懷疑 Tet Spell</em><br>
+        緩慢滑 + HR平 + ETCO₂異常 → 先查機械性和肺部原因
+      </div>
+    </div>
+
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-5e')">Stage 5 總結 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 5E: Stage 5 完成                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-5e">
+  <div class="summary">
+    <div class="summary-icon">★</div>
+    <div class="summary-title">Stage 5 完成！</div>
+    <div class="score-badge" id="s5-score">答題成績 載入中…</div>
+    <div class="summary-body">
+      你已能在術中快速鑑別 SpO₂ 下降的原因，並知道 Tet Spell 的關鍵線索。<br><br>
+      下一關：<strong>術後回 ICU — RV 衰竭、殘存 VSD、心律不整的判讀</strong>
+    </div>
+    <div class="step-list" id="s5-review" style="text-align:left;max-width:320px;margin:0 auto 24px;">
+      <div class="step-item" id="s5r1">
+        <div class="step-num">1</div>
+        <div class="step-content">SpO₂ 下降看三件事：<em>速度、HR、給 O₂ 有沒有效</em></div>
+      </div>
+      <div class="step-item" id="s5r2">
+        <div class="step-num">2</div>
+        <div class="step-content">Tet Spell 特徵：<em>急速崩跌 + HR↑ + O₂ 效果有限 + 手術野血色暗</em></div>
+      </div>
+      <div class="step-item" id="s5r3">
+        <div class="step-num">3</div>
+        <div class="step-content">Tet Spell 時給 O₂ 無效，因為血液<em>根本沒有通過肺部</em>換氣</div>
+      </div>
+      <div class="step-item" id="s5r4">
+        <div class="step-num">4</div>
+        <div class="step-content">鑑別出來後再給對的處置：機械性問題 vs SVR 介入</div>
+      </div>
+    </div>
+    <button class="next-btn show" style="position:static;width:auto;padding:14px 32px;display:inline-block;" onclick="goTo('stage-6a')">期待 Stage 6 ➜</button>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 6A: 術後 ICU 概念                     -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-6a">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 6 — PART A</div>
+    <div class="stage-title">手術結束了，為什麼還不安全？</div>
+    <div class="stage-sub">TOF 矯正術後的前 24–48 小時是關鍵</div>
+  </div>
+  <div class="concept-section">
+    <div class="concept-card warn">
+      <div class="card-title">為什麼術後還要特別謹慎？</div>
+      <div class="card-body">
+        TOF 矯正手術修補了 VSD、解除了 PS，血流動力學發生<em>根本性改變</em>。<br><br>
+        右心室長期在高壓環境下工作，心肌已經肥厚且適應了那種狀態。<br>
+        手術後右心室突然面對「正常」的壓力環境，反而可能<em>功能失調</em>。<br><br>
+        加上體外循環、心肌缺血再灌流的影響，術後心臟是脆弱的。
+      </div>
+    </div>
+    <div class="concept-card">
+      <div class="card-title">術後三大監測重點</div>
+      <div class="card-body">
+        <em>右心室功能</em><span class="en-term">RV function</span> — 是否出現 RV 衰竭？<br>
+        <em>殘存分流</em><span class="en-term">Residual shunt</span> — VSD 是否完全修補？<br>
+        <em>心律</em><span class="en-term">Cardiac rhythm</span> — 傳導系統是否受到影響？
+      </div>
+    </div>
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-6b')">繼續 → 右心室衰竭</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 6B: RV 衰竭                           -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-6b">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 6 — PART B</div>
+    <div class="stage-title">右心室衰竭</div>
+    <div class="stage-sub">RV Failure — 術後最常見的嚴重併發症</div>
+  </div>
+  <div class="concept-section">
+    <div class="concept-card danger">
+      <div class="card-title">為什麼 RV 容易在術後衰竭？</div>
+      <div class="card-body">
+        RVH 的心肌已經肥厚但<em>順應性差</em><span class="en-term">low compliance</span>，充填困難。<br>
+        體外循環期間心肌保護不完全 → 心肌水腫。<br>
+        修補 VSD 後，右心室失去了「洩壓閥」（分流），<em>必須獨立承受肺循環阻力</em>。<br>
+        若術前 RVH 嚴重，術後 RV 功能恢復需要更長時間。
+      </div>
+    </div>
+    <div class="concept-card warn">
+      <div class="card-title">RV 衰竭的臨床表現</div>
+      <div class="card-body">
+        <em>CVP↑</em>（中心靜脈壓升高）：右心室打不出去，血液回堵<br>
+        <em>低血壓</em>：心輸出量不足<br>
+        <em>肝臟腫大</em>：靜脈回流受阻<br>
+        <em>SpO₂ 下降</em>：若殘存分流或肺高壓，右到左分流可能再現<br>
+        <em>尿量減少</em>：腎灌流不足
+      </div>
+    </div>
+    <div class="concept-card good">
+      <div class="card-title">RV 衰竭的處置方向</div>
+      <div class="card-body">
+        <em>降低肺血管阻力</em><span class="en-term">PVR</span>：避免缺氧、高碳酸血症、酸中毒（三者都讓肺血管收縮）<br>
+        <em>正性肌力藥</em>：Milrinone（擴張肺血管 + 增強收縮）、Dopamine<br>
+        <em>充填壓管理</em>：維持適當前負荷但避免過度（RV 順應性差，過多容積反而更糟）<br>
+        <em>吸入 NO</em>（一氧化氮）：選擇性肺血管擴張，嚴重時考慮
+      </div>
+    </div>
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-6c')">繼續 → 殘存 VSD</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 6C: 殘存 VSD                          -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-6c">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 6 — PART C</div>
+    <div class="stage-title">殘存心室中隔缺損</div>
+    <div class="stage-sub">Residual VSD — 修補不完全的後果</div>
+  </div>
+  <div class="concept-section">
+    <div class="concept-card">
+      <div class="card-title">什麼是殘存 VSD？</div>
+      <div class="card-body">
+        手術修補 VSD 後，補片<em>邊緣仍有殘存缺口</em>，或補片縫合不完全。<br><br>
+        術後右心室壓力正常化，若殘存缺口存在，分流方向可能變為<em>左到右</em>（與術前相反），造成肺血流過多。
+      </div>
+    </div>
+    <div class="concept-card warn">
+      <div class="card-title">殘存 VSD 的臨床線索</div>
+      <div class="card-body">
+        術後心臟聽診有<em>新出現的收縮期雜音</em><br>
+        SpO₂ 持續偏低（若分流仍為右到左）<br>
+        <em>心輸出量不足</em>：左到右分流偷走了體循環血流<br>
+        心臟超音波確認：<em>Doppler 彩色血流</em>可直接看到殘存分流
+      </div>
+    </div>
+    <div class="concept-card danger">
+      <div class="card-title">為什麼殘存 VSD 要早期發現？</div>
+      <div class="card-body">
+        大量左到右分流 → 肺血流過多 → <em>肺高壓風險</em><br>
+        心輸出量減少 → 全身灌流不足<br>
+        長期未處理 → 可能需要<em>再次手術</em>修補<br><br>
+        術後持續監測 SpO₂ 和心臟超音波是關鍵。
+      </div>
+    </div>
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-6d')">繼續 → 術後心律不整</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 6D: 心律不整                          -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-6d">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 6 — PART D</div>
+    <div class="stage-title">術後心律不整</div>
+    <div class="stage-sub">傳導系統受到影響時會發生什麼？</div>
+  </div>
+  <div class="concept-section">
+    <div class="concept-card">
+      <div class="card-title">為什麼 TOF 術後容易出現心律不整？</div>
+      <div class="card-body">
+        VSD 修補的補片位置靠近<em>希氏束</em><span class="en-term">Bundle of His</span>和傳導系統。<br>
+        手術操作可能造成<em>暫時性或永久性傳導受損</em>。<br>
+        右心室切開術（RVOT 修補）也可能影響局部傳導。
+      </div>
+    </div>
+
+    <!-- Rhythm cards clickable -->
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;letter-spacing:0.5px;">點擊了解各種心律不整</div>
+
+    <div class="diff-card" onclick="toggleDiff('r1')">
+      <div class="diff-header">
+        <div class="diff-icon" style="background:rgba(79,195,247,0.15);color:var(--accent);">JET</div>
+        <div>
+          <div class="diff-title">交界性異位心搏過速</div>
+          <div class="diff-sub">Junctional Ectopic Tachycardia</div>
+        </div>
+        <div class="diff-arrow" id="darrr1">▶</div>
+      </div>
+      <div class="diff-body" id="dbodyr1">
+        <div class="diff-item">術後最常見的嚴重心律不整之一。<br>
+          AV node 或 His bundle 附近自律性升高，<em>心跳快且 P 波與 QRS 解離</em>。<br>
+          <span class="diff-clue">危險：心室率快 → 心舒張充填時間不足 → 心輸出量↓</span></div>
+        <div class="diff-item"><em>處置</em>：降溫（體溫降至 35°C 減少自律性）、Amiodarone、確保電解質正常（K⁺、Mg²⁺）</div>
+      </div>
+    </div>
+
+    <div class="diff-card" onclick="toggleDiff('r2')">
+      <div class="diff-header">
+        <div class="diff-icon" style="background:rgba(255,167,38,0.15);color:var(--accent4);">RBBB</div>
+        <div>
+          <div class="diff-title">右束支傳導阻滯</div>
+          <div class="diff-sub">Right Bundle Branch Block</div>
+        </div>
+        <div class="diff-arrow" id="darrr2">▶</div>
+      </div>
+      <div class="diff-body" id="dbodyr2">
+        <div class="diff-item">TOF 術後<em>最常見</em>的心電圖變化，發生率約 90%。<br>
+          RVOT 修補或 VSD 修補過程中損傷右束支所致。<br>
+          <span class="diff-clue">ECG：V1 呈現 rSR' 或 RSR' 波形，QRS 寬大</span></div>
+        <div class="diff-item"><em>臨床意義</em>：單純 RBBB 通常無症狀，不需特別處置。<br>
+          若合併左前束支阻滯（bifascicular block）→ 需注意完全性房室傳導阻滯風險</div>
+      </div>
+    </div>
+
+    <div class="diff-card" onclick="toggleDiff('r3')">
+      <div class="diff-header">
+        <div class="diff-icon" style="background:rgba(239,83,80,0.15);color:var(--accent2);">AVB</div>
+        <div>
+          <div class="diff-title">房室傳導阻滯</div>
+          <div class="diff-sub">AV Block</div>
+        </div>
+        <div class="diff-arrow" id="darrr3">▶</div>
+      </div>
+      <div class="diff-body" id="dbodyr3">
+        <div class="diff-item">VSD 補片靠近 AV node → 損傷傳導系統。<br>
+          <em>完全性 AV block（三度）</em>：P 波與 QRS 完全解離，心室率緩慢且不穩定。<br>
+          <span class="diff-clue">術後暫時性 AV block 常見，多在 7–10 天內恢復</span></div>
+        <div class="diff-item"><em>處置</em>：術中已放置<em>心外膜節律器導線</em>（epicardial pacing wires）備用。<br>
+          若 7–10 天未恢復 → 考慮永久性心臟節律器植入</div>
+      </div>
+    </div>
+
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-6e')">進入 ICU 情境題 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 6E: ICU 情境判斷                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-6e">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 6 — PART E</div>
+    <div class="stage-title">ICU 情境判斷</div>
+    <div class="stage-sub">術後三個小時，你在 ICU 班</div>
+  </div>
+
+  <div class="quiz-section" id="s6-q1">
+    <div class="scenario-box" style="margin:0 0 16px;">
+      <div class="scenario-title">情境 A</div>
+      <div class="scenario-body">
+        TOF 矯正術後 3 小時，CVP 由 8 升至 16 mmHg，血壓由 85/55 降至 68/42 mmHg，尿量 0.3 mL/kg/hr，SpO₂ 維持 95%，心跳 128 bpm，律齊。
+      </div>
+    </div>
+    <div class="quiz-prompt">最可能的診斷？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS6('q1',this,false,'fb-s6q1')">殘存 VSD，左到右分流過多</button>
+      <button class="option-btn" onclick="answerS6('q1',this,true,'fb-s6q1')">右心室衰竭（CVP↑ + 低血壓 + 尿量減少）</button>
+      <button class="option-btn" onclick="answerS6('q1',this,false,'fb-s6q1')">術後出血，容積不足</button>
+      <button class="option-btn" onclick="answerS6('q1',this,false,'fb-s6q1')">Tet Spell 再發</button>
+    </div>
+    <div class="feedback-box" id="fb-s6q1"></div>
+  </div>
+
+  <div class="quiz-section" id="s6-q2" style="display:none">
+    <div class="scenario-box" style="margin:0 0 16px;">
+      <div class="scenario-title">情境 B</div>
+      <div class="scenario-body">
+        術後 6 小時，心跳 158 bpm，心電圖顯示 QRS 窄，P 波看不清楚或與 QRS 解離，血壓尚可（82/50 mmHg），但心輸出量監測顯示下降趨勢。
+      </div>
+    </div>
+    <div class="quiz-prompt">最可能的心律不整，以及麻醉護理師最重要的立即行動？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS6('q2',this,false,'fb-s6q2')">心室頻脈 — 準備電擊去顫</button>
+      <button class="option-btn" onclick="answerS6('q2',this,true,'fb-s6q2')">JET — 立即回報醫師，準備降溫措施，確認電解質</button>
+      <button class="option-btn" onclick="answerS6('q2',this,false,'fb-s6q2')">竇性心搏過速 — 給止痛藥觀察</button>
+      <button class="option-btn" onclick="answerS6('q2',this,false,'fb-s6q2')">完全性 AV block — 啟動心外膜節律器</button>
+    </div>
+    <div class="feedback-box" id="fb-s6q2"></div>
+  </div>
+
+  <div class="quiz-section" id="s6-q3" style="display:none">
+    <div class="scenario-box" style="margin:0 0 16px;">
+      <div class="scenario-title">情境 C</div>
+      <div class="scenario-body">
+        術後 12 小時，聽診發現新出現的收縮期雜音，SpO₂ 94%（術前基礎 78%，術後預期應提升至 98%+），心臟超音波顯示補片旁有殘存血流信號。
+      </div>
+    </div>
+    <div class="quiz-prompt">這個情境最可能是？以及分流方向最可能為何？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS6('q3',this,false,'fb-s6q3')">RV 衰竭，右到左分流再現</button>
+      <button class="option-btn" onclick="answerS6('q3',this,true,'fb-s6q3')">殘存 VSD，分流方向為左到右（術後 LV 壓 > RV 壓）</button>
+      <button class="option-btn" onclick="answerS6('q3',this,false,'fb-s6q3')">正常術後反應，雜音來自修補補片振動</button>
+      <button class="option-btn" onclick="answerS6('q3',this,false,'fb-s6q3')">殘存 PS，血流通過狹窄肺動脈的雜音</button>
+    </div>
+    <div class="feedback-box" id="fb-s6q3"></div>
+  </div>
+
+  <button class="next-btn" id="btn-6e-next" onclick="goTo('stage-6f')">Stage 6 總結 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 6F: Stage 6 完成                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-6f">
+  <div class="summary">
+    <div class="summary-icon">★</div>
+    <div class="summary-title">Stage 6 完成！</div>
+    <div class="score-badge" id="s6-score">答題成績 載入中…</div>
+    <div class="summary-body">
+      你已能辨識 TOF 術後 ICU 的三大危機：RV 衰竭、殘存 VSD、心律不整。<br><br>
+      最後關卡：<strong>Stage 7 — 完整案例推理，從入室到 ICU 的全流程串連</strong>
+    </div>
+    <div class="step-list" id="s6-review" style="text-align:left;max-width:320px;margin:0 auto 24px;">
+      <div class="step-item" id="s6r1">
+        <div class="step-num">1</div>
+        <div class="step-content">術後 RV 衰竭：<em>CVP↑ + 低血壓 + 尿少</em>，核心是 RV 無法承受正常肺循環阻力</div>
+      </div>
+      <div class="step-item" id="s6r2">
+        <div class="step-num">2</div>
+        <div class="step-content">殘存 VSD：術後新出現雜音 + SpO₂ 未如預期升高 → 超音波確認，分流方向多為<em>左到右</em></div>
+      </div>
+      <div class="step-item" id="s6r3">
+        <div class="step-num">3</div>
+        <div class="step-content">JET：快速 + QRS 窄 + P 波解離 → 降溫、Amiodarone、電解質補充</div>
+      </div>
+      <div class="step-item" id="s6r4">
+        <div class="step-num">4</div>
+        <div class="step-content">術後 AV block → <em>心外膜節律器導線</em>已備妥，7–10 天未恢復考慮永久節律器</div>
+      </div>
+    </div>
+    <button class="next-btn show" style="position:static;width:auto;padding:14px 32px;display:inline-block;" onclick="goTo('stage-7a')">期待 Stage 7 ➜</button>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STAGE 7: 完整案例推理                        -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stage" id="stage-7a">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 7 — FINAL</div>
+    <div class="stage-title">完整案例推理</div>
+    <div class="stage-sub">從入室到 ICU，一個 TOF 寶寶的完整旅程</div>
+  </div>
+  <div class="concept-section">
+    <div class="concept-card" style="border-left: 3px solid var(--accent4);">
+      <div class="card-title" style="color:var(--accent4);">案例介紹</div>
+      <div class="card-body">
+        小恩，<em>7 個月大男嬰</em>，體重 6.8 kg。<br>
+        診斷：法洛氏四重症（TOF），PS 嚴重（RVOT 幾乎完全梗阻），VSD 大。<br>
+        基礎 SpO₂ <em>72%</em>，過去兩週有 3 次 Tet Spell 病史。<br>
+        目前服用 Propranolol 2 mg/kg/day 預防。<br>
+        今日安排接受<em>完整 TOF 矯正手術</em>（VSD 修補 + RVOT 擴大）。<br><br>
+        你是今天負責的麻醉護理師，全程跟著小恩。
+      </div>
+    </div>
+  </div>
+  <button class="next-btn show" onclick="goTo('stage-7b')">開始 → 入室前準備</button>
+</div>
+
+<!-- 7B: 入室前 -->
+<div class="stage" id="stage-7b">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 7 — 第一關</div>
+    <div class="stage-title">入室前準備</div>
+    <div class="stage-sub">小恩還沒進來，你要先做什麼？</div>
+  </div>
+  <div class="quiz-section" id="s7-q1">
+    <div class="quiz-prompt">入室前，下列哪一項準備最能直接預防誘導期 Tet Spell？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS7('q1',this,false,'fb-s7q1')">備好 Atropine，預防心跳過慢</button>
+      <button class="option-btn" onclick="answerS7('q1',this,true,'fb-s7q1')">準備 Phenylephrine 稀釋液，並確認去顫器就位</button>
+      <button class="option-btn" onclick="answerS7('q1',this,false,'fb-s7q1')">備好 Epinephrine，萬一 SpO₂ 下降立即使用</button>
+      <button class="option-btn" onclick="answerS7('q1',this,false,'fb-s7q1')">先讓小恩哭完再進來，讓他自己平靜</button>
+    </div>
+    <div class="feedback-box" id="fb-s7q1"></div>
+  </div>
+  <button class="next-btn" id="btn-7b-next" onclick="goTo('stage-7c')">繼續 →</button>
+</div>
+
+<!-- 7C: 誘導 -->
+<div class="stage" id="stage-7c">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 7 — 第二關</div>
+    <div class="stage-title">麻醉誘導</div>
+    <div class="stage-sub">小恩入室，靜脈通路已建立，哭聲很大</div>
+  </div>
+  <div class="concept-section" style="padding-bottom:0">
+    <div class="concept-card warn">
+      <div class="card-title">現場狀況</div>
+      <div class="card-body">
+        小恩一進開刀房就開始大哭，SpO₂ 從 72% 滑至 <em>65%</em>，HR 148 bpm。<br>
+        麻醉科醫師決定立即誘導。
+      </div>
+    </div>
+  </div>
+  <div class="quiz-section" id="s7-q2">
+    <div class="quiz-prompt">此時誘導藥物首選為？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS7('q2',this,false,'fb-s7q2')">Propofol 2 mg/kg 快速推注</button>
+      <button class="option-btn" onclick="answerS7('q2',this,true,'fb-s7q2')">Ketamine 2 mg/kg IV，緩慢推注</button>
+      <button class="option-btn" onclick="answerS7('q2',this,false,'fb-s7q2')">Thiopental 5 mg/kg IV</button>
+      <button class="option-btn" onclick="answerS7('q2',this,false,'fb-s7q2')">等小恩自己平靜，再考慮誘導</button>
+    </div>
+    <div class="feedback-box" id="fb-s7q2"></div>
+  </div>
+  <button class="next-btn" id="btn-7c-next" onclick="goTo('stage-7d')">繼續 →</button>
+</div>
+
+<!-- 7D: 術中 SpO₂ 急跌 -->
+<div class="stage" id="stage-7d">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 7 — 第三關</div>
+    <div class="stage-title">術中警報</div>
+    <div class="stage-sub">插管完成後 90 秒，警報響起</div>
+  </div>
+  <div class="concept-section" style="padding-bottom:0">
+    <div class="concept-card danger">
+      <div class="card-title">當下數值</div>
+      <div class="card-body">
+        SpO₂：<em>58%</em>（插管前 70%）<br>
+        HR：<em>162 bpm</em><br>
+        BP：<em>62/38 mmHg</em><br>
+        ETCO₂：正常波形，數值 38 mmHg<br>
+        手術野：血液顏色明顯偏暗
+      </div>
+    </div>
+  </div>
+  <div class="quiz-section" id="s7-q3">
+    <div class="quiz-prompt">你判斷是 Tet Spell。第一步行動？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS7('q3',this,false,'fb-s7q3')">立即給 Epinephrine 0.01 mg/kg IV</button>
+      <button class="option-btn" onclick="answerS7('q3',this,false,'fb-s7q3')">增加呼吸器 FiO₂ 至 100%，等待改善</button>
+      <button class="option-btn" onclick="answerS7('q3',this,true,'fb-s7q3')">給 Phenylephrine IV（SVR↑），同時回報並排除 ETT 位置問題</button>
+      <button class="option-btn" onclick="answerS7('q3',this,false,'fb-s7q3')">立即停止手術，等心跳恢復正常再繼續</button>
+    </div>
+    <div class="feedback-box" id="fb-s7q3"></div>
+  </div>
+  <button class="next-btn" id="btn-7d-next" onclick="goTo('stage-7e')">繼續 →</button>
+</div>
+
+<!-- 7E: 體外循環後 -->
+<div class="stage" id="stage-7e">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 7 — 第四關</div>
+    <div class="stage-title">體外循環結束，心臟復跳</div>
+    <div class="stage-sub">手術完成，要準備送 ICU 了</div>
+  </div>
+  <div class="concept-section" style="padding-bottom:0">
+    <div class="concept-card good">
+      <div class="card-title">手術結果</div>
+      <div class="card-body">
+        VSD 修補完成，RVOT 擴大成功，心臟已復跳。<br>
+        外科醫師說縫合順利，補片位置良好。<br>
+        SpO₂ 回升至 <em>97%</em>，心跳 115 bpm，律齊。<br>
+        心外膜節律器導線已放置備用。
+      </div>
+    </div>
+  </div>
+  <div class="quiz-section" id="s7-q4">
+    <div class="quiz-prompt">送 ICU 交班時，你最需要強調哪一件事給 ICU 護理師？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS7('q4',this,false,'fb-s7q4')">小恩今天哭得很大聲，請多安撫</button>
+      <button class="option-btn" onclick="answerS7('q4',this,false,'fb-s7q4')">SpO₂ 已正常，術後不需要特別擔心</button>
+      <button class="option-btn" onclick="answerS7('q4',this,true,'fb-s7q4')">術前有 Tet Spell 病史、RVH 嚴重，術後需密切監測 CVP、尿量、心律，警覺 RV 衰竭與心律不整</button>
+      <button class="option-btn" onclick="answerS7('q4',this,false,'fb-s7q4')">手術很順利，請給家屬好消息</button>
+    </div>
+    <div class="feedback-box" id="fb-s7q4"></div>
+  </div>
+  <button class="next-btn" id="btn-7e-next" onclick="goTo('stage-7f')">繼續 →</button>
+</div>
+
+<!-- 7F: ICU 術後 -->
+<div class="stage" id="stage-7f">
+  <div class="stage-header">
+    <div class="stage-label">STAGE 7 — 第五關</div>
+    <div class="stage-title">術後 4 小時</div>
+    <div class="stage-sub">ICU 護理師回報異常數值</div>
+  </div>
+  <div class="concept-section" style="padding-bottom:0">
+    <div class="concept-card danger">
+      <div class="card-title">ICU 回報</div>
+      <div class="card-body">
+        CVP：<em>18 mmHg</em>（↑，送入時 10 mmHg）<br>
+        BP：<em>64/40 mmHg</em>（↓）<br>
+        尿量：<em>0.2 mL/kg/hr</em>（↓）<br>
+        HR 118 bpm，SpO₂ 96%，心電圖正常竇性律<br>
+        肝臟觸診稍腫大
+      </div>
+    </div>
+  </div>
+  <div class="quiz-section" id="s7-q5">
+    <div class="quiz-prompt">你作為今日的麻醉護理師，你能正確告訴 ICU 團隊這是什麼狀況嗎？</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="answerS7('q5',this,false,'fb-s7q5')">術後出血，需要輸血補液</button>
+      <button class="option-btn" onclick="answerS7('q5',this,true,'fb-s7q5')">右心室衰竭：CVP↑ + 低血壓 + 尿少 + 肝大，需要 Milrinone 和謹慎液體管理</button>
+      <button class="option-btn" onclick="answerS7('q5',this,false,'fb-s7q5')">殘存 VSD：補片可能有缺口，需要超音波確認</button>
+      <button class="option-btn" onclick="answerS7('q5',this,false,'fb-s7q5')">這是正常術後反應，不需要特別處置</button>
+    </div>
+    <div class="feedback-box" id="fb-s7q5"></div>
+  </div>
+  <button class="next-btn" id="btn-7f-next" onclick="goTo('stage-7final')">查看完整學習成果 →</button>
+</div>
+
+<!-- 7 FINAL: 結業畫面 -->
+<div class="stage" id="stage-7final">
+  <div class="summary" style="padding-top:32px;">
+    <div class="final-star-wrap" id="final-stars">
+      <span class="fstar" id="fs1">★</span>
+      <span class="fstar" id="fs2">★</span>
+      <span class="fstar" id="fs3">★</span>
+    </div>
+    <div class="summary-title" style="font-size:26px;margin-bottom:8px;">全部完成！</div>
+    <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--text-muted);margin-bottom:16px;letter-spacing:1px;">TOF 完整教學課程</div>
+    <div class="score-badge" id="s7-score" style="font-size:22px;padding:12px 28px;margin-bottom:24px;">總成績 計算中…</div>
+
+    <div class="final-summary-grid" id="final-grid">
+      <div class="fs-card" id="fsc1">
+        <div class="fs-num">1</div>
+        <div class="fs-label">解剖缺陷</div>
+        <div class="fs-val">PS · VSD · Ao 跨位 · RVH</div>
+      </div>
+      <div class="fs-card" id="fsc2">
+        <div class="fs-num">2</div>
+        <div class="fs-label">血流機制</div>
+        <div class="fs-val">右到左分流 → 發紺</div>
+      </div>
+      <div class="fs-card" id="fsc3">
+        <div class="fs-num">3</div>
+        <div class="fs-label">Tet Spell</div>
+        <div class="fs-val">SVR↓/HR↑ → 惡性循環 → 膝胸 + Phenylephrine</div>
+      </div>
+      <div class="fs-card" id="fsc4">
+        <div class="fs-num">4</div>
+        <div class="fs-label">麻醉誘導</div>
+        <div class="fs-val">Ketamine 首選 · Propofol 禁快推</div>
+      </div>
+      <div class="fs-card" id="fsc5">
+        <div class="fs-num">5</div>
+        <div class="fs-label">術中監測</div>
+        <div class="fs-val">急速跌+HR↑+O₂無效 = Tet Spell</div>
+      </div>
+      <div class="fs-card" id="fsc6">
+        <div class="fs-num">6</div>
+        <div class="fs-label">術後 ICU</div>
+        <div class="fs-val">RV 衰竭 · 殘存 VSD · JET/RBBB/AVB</div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;padding:20px 24px;background:var(--surface);border:1px solid var(--border);border-radius:12px;text-align:left;max-width:320px;margin-left:auto;margin-right:auto;">
+      <div style="font-size:12px;color:var(--text-muted);letter-spacing:1px;margin-bottom:10px;">你學會了麻醉護理師最重要的三件事</div>
+      <div style="font-size:14px;line-height:2;color:var(--text);">
+        <span style="color:var(--accent);">①</span> 看到數字異常，<strong>先思考機制</strong>再行動<br>
+        <span style="color:var(--accent);">②</span> Tet Spell 第一步：<strong>膝胸位 + SVR↑</strong>，不是給氧等待<br>
+        <span style="color:var(--accent);">③</span> 術後 CVP↑ + 低血壓 + 尿少 = <strong>RV 衰竭</strong>，要說得出口
+      </div>
+    </div>
+
+    <div style="margin-top:24px;font-size:13px;color:var(--text-muted);line-height:1.8;max-width:280px;margin-left:auto;margin-right:auto;">
+      這份教材由<br>
+      <span style="color:var(--text);">麻醉專科護理師</span> 設計<br>
+      如有臨床問題歡迎繼續討論
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
